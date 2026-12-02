@@ -13,8 +13,24 @@ use crate::state::AppState;
 
 /// Icons the web app knows how to draw.
 pub const ICONS: &[&str] = &[
-    "credit-card", "house", "sprout", "zap", "wifi", "smartphone", "car", "graduation-cap", "heart-pulse", "landmark",
-    "piggy-bank", "shield", "users", "shopping-cart", "plane", "gift", "wallet", "receipt",
+    "credit-card",
+    "house",
+    "sprout",
+    "zap",
+    "wifi",
+    "smartphone",
+    "car",
+    "graduation-cap",
+    "heart-pulse",
+    "landmark",
+    "piggy-bank",
+    "shield",
+    "users",
+    "shopping-cart",
+    "plane",
+    "gift",
+    "wallet",
+    "receipt",
 ];
 
 #[derive(Debug, Serialize, FromRow)]
@@ -26,21 +42,32 @@ pub struct Group {
     pub position: i64,
 }
 
-pub async fn list(State(state): State<AppState>, _user: CurrentUser) -> AppResult<Json<Vec<Group>>> {
+pub async fn list(
+    State(state): State<AppState>,
+    _user: CurrentUser,
+) -> AppResult<Json<Vec<Group>>> {
     Ok(Json(
-        sqlx::query_as("SELECT id, name, icon, color, position FROM groups ORDER BY position, created_at")
-            .fetch_all(&state.db)
-            .await?,
+        sqlx::query_as(
+            "SELECT id, name, icon, color, position FROM groups ORDER BY position, created_at",
+        )
+        .fetch_all(&state.db)
+        .await?,
     ))
 }
 
 fn clean_icon(icon: &str) -> AppResult<&str> {
-    ICONS.contains(&icon).then_some(icon).ok_or_else(|| AppError::bad("unknown icon"))
+    ICONS
+        .contains(&icon)
+        .then_some(icon)
+        .ok_or_else(|| AppError::bad("unknown icon"))
 }
 
 fn clean_color(color: &str) -> AppResult<&str> {
-    let ok = color.len() == 7 && color.starts_with('#') && color[1..].chars().all(|c| c.is_ascii_hexdigit());
-    ok.then_some(color).ok_or_else(|| AppError::bad("a colour looks like #4338ca"))
+    let ok = color.len() == 7
+        && color.starts_with('#')
+        && color[1..].chars().all(|c| c.is_ascii_hexdigit());
+    ok.then_some(color)
+        .ok_or_else(|| AppError::bad("a colour looks like #4338ca"))
 }
 
 #[derive(Deserialize)]
@@ -50,7 +77,11 @@ pub struct GroupInput {
     color: String,
 }
 
-pub async fn create(State(state): State<AppState>, _user: CurrentUser, Json(req): Json<GroupInput>) -> AppResult<Json<Group>> {
+pub async fn create(
+    State(state): State<AppState>,
+    _user: CurrentUser,
+    Json(req): Json<GroupInput>,
+) -> AppResult<Json<Group>> {
     let name = monnoly_core::clean_label(&req.name, 40)?;
     let id = new_id();
     sqlx::query(
@@ -68,7 +99,12 @@ pub async fn create(State(state): State<AppState>, _user: CurrentUser, Json(req)
 }
 
 async fn one(state: &AppState, id: &str) -> AppResult<Group> {
-    Ok(sqlx::query_as("SELECT id, name, icon, color, position FROM groups WHERE id = ?").bind(id).fetch_one(&state.db).await?)
+    Ok(
+        sqlx::query_as("SELECT id, name, icon, color, position FROM groups WHERE id = ?")
+            .bind(id)
+            .fetch_one(&state.db)
+            .await?,
+    )
 }
 
 pub async fn update(
@@ -92,10 +128,18 @@ pub async fn update(
 }
 
 /// Puts the groups in the given order.
-pub async fn reorder(State(state): State<AppState>, _user: CurrentUser, Json(ids): Json<Vec<String>>) -> AppResult<Json<Value>> {
+pub async fn reorder(
+    State(state): State<AppState>,
+    _user: CurrentUser,
+    Json(ids): Json<Vec<String>>,
+) -> AppResult<Json<Value>> {
     let mut tx = state.db.begin().await?;
     for (i, id) in ids.iter().enumerate() {
-        sqlx::query("UPDATE groups SET position = ? WHERE id = ?").bind(i as i64).bind(id).execute(&mut *tx).await?;
+        sqlx::query("UPDATE groups SET position = ? WHERE id = ?")
+            .bind(i as i64)
+            .bind(id)
+            .execute(&mut *tx)
+            .await?;
     }
     tx.commit().await?;
     Ok(Json(json!({ "ok": true })))
@@ -103,7 +147,11 @@ pub async fn reorder(State(state): State<AppState>, _user: CurrentUser, Json(ids
 
 /// Deletes an empty group. A group still holding payments is kept: move or
 /// delete them first, so nothing disappears by surprise.
-pub async fn remove(State(state): State<AppState>, _user: CurrentUser, Path(id): Path<String>) -> AppResult<Json<Value>> {
+pub async fn remove(
+    State(state): State<AppState>,
+    _user: CurrentUser,
+    Path(id): Path<String>,
+) -> AppResult<Json<Value>> {
     let used: i64 = sqlx::query_scalar(
         "SELECT (SELECT count(*) FROM regulars WHERE group_id = ?1) + (SELECT count(*) FROM items WHERE group_id = ?1)",
     )
@@ -111,9 +159,14 @@ pub async fn remove(State(state): State<AppState>, _user: CurrentUser, Path(id):
     .fetch_one(&state.db)
     .await?;
     if used > 0 {
-        return Err(AppError::Conflict("this group still has payments in it".into()));
+        return Err(AppError::Conflict(
+            "this group still has payments in it".into(),
+        ));
     }
-    let done = sqlx::query("DELETE FROM groups WHERE id = ?").bind(&id).execute(&state.db).await?;
+    let done = sqlx::query("DELETE FROM groups WHERE id = ?")
+        .bind(&id)
+        .execute(&state.db)
+        .await?;
     if done.rows_affected() == 0 {
         return Err(AppError::NotFound);
     }

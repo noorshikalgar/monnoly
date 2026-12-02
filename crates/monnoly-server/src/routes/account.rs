@@ -22,12 +22,16 @@ pub async fn health() -> Json<Value> {
 }
 
 async fn user_count(state: &AppState) -> AppResult<i64> {
-    Ok(sqlx::query_scalar("SELECT count(*) FROM users").fetch_one(&state.db).await?)
+    Ok(sqlx::query_scalar("SELECT count(*) FROM users")
+        .fetch_one(&state.db)
+        .await?)
 }
 
 pub async fn setup_status(State(state): State<AppState>) -> AppResult<Json<Value>> {
     let needs_setup = user_count(&state).await? == 0;
-    Ok(Json(json!({ "needs_setup": needs_setup, "version": env!("CARGO_PKG_VERSION") })))
+    Ok(Json(
+        json!({ "needs_setup": needs_setup, "version": env!("CARGO_PKG_VERSION") }),
+    ))
 }
 
 #[derive(Deserialize)]
@@ -40,11 +44,16 @@ pub struct SetupRequest {
 }
 
 pub fn clean_locale(locale: Option<&str>) -> &'static str {
-    locale.and_then(|l| LOCALES.iter().find(|x| **x == l).copied()).unwrap_or("en")
+    locale
+        .and_then(|l| LOCALES.iter().find(|x| **x == l).copied())
+        .unwrap_or("en")
 }
 
 fn user_agent(headers: &HeaderMap) -> Option<String> {
-    headers.get(USER_AGENT).and_then(|v| v.to_str().ok()).map(String::from)
+    headers
+        .get(USER_AGENT)
+        .and_then(|v| v.to_str().ok())
+        .map(String::from)
 }
 
 /// First-run setup: creates the one account. Only works while there is
@@ -128,9 +137,15 @@ pub async fn login(
     }
 }
 
-pub async fn logout(State(state): State<AppState>, jar: CookieJar) -> AppResult<(CookieJar, Json<Value>)> {
+pub async fn logout(
+    State(state): State<AppState>,
+    jar: CookieJar,
+) -> AppResult<(CookieJar, Json<Value>)> {
     auth::end_session(&state, &jar).await?;
-    Ok((jar.add(auth::clear_cookie(&state)), Json(json!({ "ok": true }))))
+    Ok((
+        jar.add(auth::clear_cookie(&state)),
+        Json(json!({ "ok": true })),
+    ))
 }
 
 #[derive(Serialize)]
@@ -148,13 +163,27 @@ pub async fn me_for(state: &AppState, user_id: &str) -> AppResult<MeResponse> {
             .bind(user_id)
             .fetch_one(&state.db)
             .await?;
-    let currency = setting(state, "currency").await?.unwrap_or_else(|| "INR".into());
-    let tour: Option<i64> = sqlx::query_scalar("SELECT tour_seen_at FROM users WHERE id = ?").bind(user_id).fetch_one(&state.db).await?;
-    Ok(MeResponse { user, currency, tour_seen: tour.is_some() })
+    let currency = setting(state, "currency")
+        .await?
+        .unwrap_or_else(|| "INR".into());
+    let tour: Option<i64> = sqlx::query_scalar("SELECT tour_seen_at FROM users WHERE id = ?")
+        .bind(user_id)
+        .fetch_one(&state.db)
+        .await?;
+    Ok(MeResponse {
+        user,
+        currency,
+        tour_seen: tour.is_some(),
+    })
 }
 
 pub async fn setting(state: &AppState, key: &str) -> AppResult<Option<String>> {
-    Ok(sqlx::query_scalar("SELECT value FROM settings WHERE key = ?").bind(key).fetch_optional(&state.db).await?)
+    Ok(
+        sqlx::query_scalar("SELECT value FROM settings WHERE key = ?")
+            .bind(key)
+            .fetch_optional(&state.db)
+            .await?,
+    )
 }
 
 pub async fn me(State(state): State<AppState>, user: CurrentUser) -> AppResult<Json<MeResponse>> {
@@ -185,7 +214,11 @@ pub async fn update_me(
             return Err(AppError::bad("unknown theme"));
         }
     }
-    let name = req.display_name.as_deref().map(auth::clean_display_name).transpose()?;
+    let name = req
+        .display_name
+        .as_deref()
+        .map(auth::clean_display_name)
+        .transpose()?;
     sqlx::query(
         "UPDATE users SET display_name = coalesce(?, display_name), locale = coalesce(?, locale),
              theme = coalesce(?, theme) WHERE id = ?",
@@ -198,7 +231,11 @@ pub async fn update_me(
     .await?;
     let now = crate::db::now_ms();
     if let Some(seen) = req.tour_seen {
-        sqlx::query("UPDATE users SET tour_seen_at = ? WHERE id = ?").bind(seen.then_some(now)).bind(&user.id).execute(&state.db).await?;
+        sqlx::query("UPDATE users SET tour_seen_at = ? WHERE id = ?")
+            .bind(seen.then_some(now))
+            .bind(&user.id)
+            .execute(&state.db)
+            .await?;
     }
     Ok(Json(me_for(&state, &user.id).await?))
 }
@@ -219,15 +256,21 @@ pub async fn change_password(
     if state.login_locked(&user.username) {
         return Err(AppError::TooManyRequests);
     }
-    let hash: String =
-        sqlx::query_scalar("SELECT password_hash FROM users WHERE id = ?").bind(&user.id).fetch_one(&state.db).await?;
+    let hash: String = sqlx::query_scalar("SELECT password_hash FROM users WHERE id = ?")
+        .bind(&user.id)
+        .fetch_one(&state.db)
+        .await?;
     if !auth::verify_password(req.current, hash).await? {
         state.record_login_failure(&user.username);
         return Err(AppError::bad("current password is wrong"));
     }
     let new_hash = auth::hash_password(req.new).await?;
     let mut tx = state.db.begin().await?;
-    sqlx::query("UPDATE users SET password_hash = ? WHERE id = ?").bind(new_hash).bind(&user.id).execute(&mut *tx).await?;
+    sqlx::query("UPDATE users SET password_hash = ? WHERE id = ?")
+        .bind(new_hash)
+        .bind(&user.id)
+        .execute(&mut *tx)
+        .await?;
     sqlx::query("DELETE FROM sessions WHERE user_id = ? AND id <> ?")
         .bind(&user.id)
         .bind(&user.session_id)
@@ -246,12 +289,24 @@ pub struct Settings {
 }
 
 pub async fn load_settings(state: &AppState) -> AppResult<Settings> {
-    let income = setting(state, "income").await?.and_then(|v| v.parse().ok()).unwrap_or(0);
-    let cushion_pct = setting(state, "cushion_pct").await?.and_then(|v| v.parse().ok()).unwrap_or(10);
-    Ok(Settings { income, cushion_pct })
+    let income = setting(state, "income")
+        .await?
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(0);
+    let cushion_pct = setting(state, "cushion_pct")
+        .await?
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(10);
+    Ok(Settings {
+        income,
+        cushion_pct,
+    })
 }
 
-pub async fn get_settings(State(state): State<AppState>, _user: CurrentUser) -> AppResult<Json<Settings>> {
+pub async fn get_settings(
+    State(state): State<AppState>,
+    _user: CurrentUser,
+) -> AppResult<Json<Settings>> {
     Ok(Json(load_settings(&state).await?))
 }
 
@@ -273,7 +328,9 @@ pub async fn update_settings(
     }
     if let Some(pct) = req.cushion_pct {
         if pct > 90 {
-            return Err(AppError::bad("the cushion must be between 0 and 90 percent"));
+            return Err(AppError::bad(
+                "the cushion must be between 0 and 90 percent",
+            ));
         }
         pairs.push(("cushion_pct", pct.to_string()));
     }

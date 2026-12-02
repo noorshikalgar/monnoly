@@ -28,13 +28,19 @@ fn healthcheck() -> std::process::ExitCode {
         let addr = std::net::SocketAddr::from(([127, 0, 0, 1], port));
         let mut stream = std::net::TcpStream::connect_timeout(&addr, Duration::from_secs(3))?;
         stream.set_read_timeout(Some(Duration::from_secs(3)))?;
-        stream.write_all(b"GET /api/health HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")?;
+        stream.write_all(
+            b"GET /api/health HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n",
+        )?;
         let mut reply = String::new();
         stream.take(4096).read_to_string(&mut reply)?;
         Ok(reply.starts_with("HTTP/1.1 200"))
     })()
     .unwrap_or(false);
-    if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE }
+    if ok {
+        std::process::ExitCode::SUCCESS
+    } else {
+        std::process::ExitCode::FAILURE
+    }
 }
 
 /// `monnoly reset-password <username>`: for when the only account's password
@@ -44,12 +50,25 @@ async fn reset_password(username: &str) -> anyhow::Result<()> {
     let cfg = Config::from_env()?;
     let db = db::open(&cfg.data_dir).await?;
     let password = uuid::Uuid::new_v4().simple().to_string()[..20].to_string();
-    let hash = auth::hash_password(password.clone()).await.map_err(|e| anyhow::anyhow!("{e:?}"))?;
+    let hash = auth::hash_password(password.clone())
+        .await
+        .map_err(|e| anyhow::anyhow!("{e:?}"))?;
     let username = username.trim().to_lowercase();
-    let changed = sqlx::query("UPDATE users SET password_hash = ? WHERE username = ?").bind(hash).bind(&username).execute(&db).await?.rows_affected();
-    anyhow::ensure!(changed == 1, "no account called {username:?} in {}", cfg.data_dir.display());
+    let changed = sqlx::query("UPDATE users SET password_hash = ? WHERE username = ?")
+        .bind(hash)
+        .bind(&username)
+        .execute(&db)
+        .await?
+        .rows_affected();
+    anyhow::ensure!(
+        changed == 1,
+        "no account called {username:?} in {}",
+        cfg.data_dir.display()
+    );
     sqlx::query("DELETE FROM sessions").execute(&db).await?;
-    println!("New password for {username}: {password}\nSign in with it, then change it in Settings.");
+    println!(
+        "New password for {username}: {password}\nSign in with it, then change it in Settings."
+    );
     Ok(())
 }
 
@@ -62,12 +81,18 @@ fn main() -> anyhow::Result<std::process::ExitCode> {
                 eprintln!("usage: monnoly reset-password <username>");
                 return Ok(std::process::ExitCode::from(2));
             };
-            tokio::runtime::Builder::new_current_thread().enable_all().build()?.block_on(reset_password(name))?;
+            tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()?
+                .block_on(reset_password(name))?;
             return Ok(std::process::ExitCode::SUCCESS);
         }
         _ => {}
     }
-    tokio::runtime::Builder::new_multi_thread().enable_all().build()?.block_on(serve())?;
+    tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()?
+        .block_on(serve())?;
     Ok(std::process::ExitCode::SUCCESS)
 }
 
@@ -78,7 +103,10 @@ async fn serve() -> anyhow::Result<()> {
         let _ = dotenvy::from_path(repo_env);
     }
     tracing_subscriber::fmt()
-        .with_env_filter(EnvFilter::try_from_default_env().unwrap_or_else(|_| "monnoly=info,tower_http=info".into()))
+        .with_env_filter(
+            EnvFilter::try_from_default_env()
+                .unwrap_or_else(|_| "monnoly=info,tower_http=info".into()),
+        )
         .init();
 
     let cfg = Config::from_env()?;
@@ -88,7 +116,11 @@ async fn serve() -> anyhow::Result<()> {
 
     let app = app(state, &cfg);
     let listener = tokio::net::TcpListener::bind(cfg.bind).await?;
-    tracing::info!("Monnoly {} listening on http://{}", env!("CARGO_PKG_VERSION"), cfg.bind);
+    tracing::info!(
+        "Monnoly {} listening on http://{}",
+        env!("CARGO_PKG_VERSION"),
+        cfg.bind
+    );
     axum::serve(listener, app)
         .with_graceful_shutdown(async {
             let _ = tokio::signal::ctrl_c().await;
@@ -98,7 +130,10 @@ async fn serve() -> anyhow::Result<()> {
 }
 
 fn header(name: &'static str, value: &'static str) -> SetResponseHeaderLayer<HeaderValue> {
-    SetResponseHeaderLayer::if_not_present(HeaderName::from_static(name), HeaderValue::from_static(value))
+    SetResponseHeaderLayer::if_not_present(
+        HeaderName::from_static(name),
+        HeaderValue::from_static(value),
+    )
 }
 
 fn app(state: AppState, cfg: &Config) -> Router {
@@ -116,8 +151,14 @@ fn app(state: AppState, cfg: &Config) -> Router {
         .layer(header("x-frame-options", "SAMEORIGIN"))
         // The web app adds its full policy (with script hashes) as a <meta>
         // tag; this header adds what a meta tag cannot.
-        .layer(header("content-security-policy", "frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"))
-        .layer(header("permissions-policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()"))
+        .layer(header(
+            "content-security-policy",
+            "frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'",
+        ))
+        .layer(header(
+            "permissions-policy",
+            "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+        ))
         .layer(TraceLayer::new_for_http())
         .with_state(state)
 }

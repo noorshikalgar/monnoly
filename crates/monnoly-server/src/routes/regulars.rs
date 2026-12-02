@@ -28,11 +28,17 @@ pub struct Regular {
     pub end_month: Option<String>,
 }
 
-const SELECT: &str =
-    "SELECT id, group_id, name, note, amount, varies, due_day, every_months, start_month, end_month FROM regulars";
+const SELECT: &str = "SELECT id, group_id, name, note, amount, varies, due_day, every_months, start_month, end_month FROM regulars";
 
-pub async fn list(State(state): State<AppState>, _user: CurrentUser) -> AppResult<Json<Vec<Regular>>> {
-    Ok(Json(sqlx::query_as(&format!("{SELECT} ORDER BY due_day, name COLLATE NOCASE")).fetch_all(&state.db).await?))
+pub async fn list(
+    State(state): State<AppState>,
+    _user: CurrentUser,
+) -> AppResult<Json<Vec<Regular>>> {
+    Ok(Json(
+        sqlx::query_as(&format!("{SELECT} ORDER BY due_day, name COLLATE NOCASE"))
+            .fetch_all(&state.db)
+            .await?,
+    ))
 }
 
 #[derive(Deserialize)]
@@ -67,15 +73,24 @@ struct Clean {
 }
 
 async fn clean(state: &AppState, req: &RegularInput) -> AppResult<Clean> {
-    let found: Option<i64> = sqlx::query_scalar("SELECT 1 FROM groups WHERE id = ?").bind(&req.group_id).fetch_optional(&state.db).await?;
+    let found: Option<i64> = sqlx::query_scalar("SELECT 1 FROM groups WHERE id = ?")
+        .bind(&req.group_id)
+        .fetch_optional(&state.db)
+        .await?;
     if found.is_none() {
         return Err(AppError::bad("unknown group"));
     }
     if !(1..=31).contains(&req.due_day) {
         return Err(AppError::bad("the due day must be 1 to 31"));
     }
-    let every = Every::new(req.every_months).ok_or_else(|| AppError::bad("every must be 1, 2, 3, 6 or 12 months"))?;
-    let start = req.start_month.as_deref().map(parse_month).transpose()?.unwrap_or_else(this_month);
+    let every = Every::new(req.every_months)
+        .ok_or_else(|| AppError::bad("every must be 1, 2, 3, 6 or 12 months"))?;
+    let start = req
+        .start_month
+        .as_deref()
+        .map(parse_month)
+        .transpose()?
+        .unwrap_or_else(this_month);
     let end = req.end_month.as_deref().map(parse_month).transpose()?;
     if end.is_some_and(|e| e < start) {
         return Err(AppError::bad("the last month comes before the first"));
@@ -92,10 +107,17 @@ async fn clean(state: &AppState, req: &RegularInput) -> AppResult<Clean> {
 }
 
 async fn one_regular(state: &AppState, id: &str) -> AppResult<Regular> {
-    Ok(sqlx::query_as(&format!("{SELECT} WHERE id = ?")).bind(id).fetch_one(&state.db).await?)
+    Ok(sqlx::query_as(&format!("{SELECT} WHERE id = ?"))
+        .bind(id)
+        .fetch_one(&state.db)
+        .await?)
 }
 
-pub async fn create(State(state): State<AppState>, _user: CurrentUser, Json(req): Json<RegularInput>) -> AppResult<Json<Regular>> {
+pub async fn create(
+    State(state): State<AppState>,
+    _user: CurrentUser,
+    Json(req): Json<RegularInput>,
+) -> AppResult<Json<Regular>> {
     let c = clean(&state, &req).await?;
     let id = new_id();
     let now = now_ms();
@@ -167,11 +189,21 @@ pub async fn update(
 
 /// Stops a regular. Months already dealt with keep their rows (as one-offs);
 /// untouched rows from this month on go.
-pub async fn remove(State(state): State<AppState>, _user: CurrentUser, Path(id): Path<String>) -> AppResult<Json<Value>> {
+pub async fn remove(
+    State(state): State<AppState>,
+    _user: CurrentUser,
+    Path(id): Path<String>,
+) -> AppResult<Json<Value>> {
     let mut tx = state.db.begin().await?;
     forget_untouched(&mut tx, &id).await?;
-    sqlx::query("DELETE FROM items WHERE regular_id = ? AND removed = 1").bind(&id).execute(&mut *tx).await?;
-    let done = sqlx::query("DELETE FROM regulars WHERE id = ?").bind(&id).execute(&mut *tx).await?;
+    sqlx::query("DELETE FROM items WHERE regular_id = ? AND removed = 1")
+        .bind(&id)
+        .execute(&mut *tx)
+        .await?;
+    let done = sqlx::query("DELETE FROM regulars WHERE id = ?")
+        .bind(&id)
+        .execute(&mut *tx)
+        .await?;
     if done.rows_affected() == 0 {
         return Err(AppError::NotFound);
     }

@@ -39,7 +39,12 @@ pub fn format_indian(paise: Paise) -> String {
             grouped.push(',');
         }
     }
-    format!("{}{}.{:02}", if negative { "-" } else { "" }, grouped, fraction)
+    format!(
+        "{}{}.{:02}",
+        if negative { "-" } else { "" },
+        grouped,
+        fraction
+    )
 }
 
 #[cfg(test)]
@@ -70,7 +75,11 @@ mod tests {
 /// Like [`check_amount`], but zero is allowed: a card with nothing spent on
 /// it this month still has a row.
 pub fn check_amount_or_zero(paise: Paise) -> Result<Paise, &'static str> {
-    if paise == 0 { Ok(0) } else { check_amount(paise) }
+    if paise == 0 {
+        Ok(0)
+    } else {
+        check_amount(paise)
+    }
 }
 
 #[cfg(test)]

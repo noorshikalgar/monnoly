@@ -15,11 +15,15 @@ pub struct Month {
 
 impl Month {
     pub fn new(year: i32, month: u32) -> Option<Self> {
-        ((1..=12).contains(&month) && (1970..=2200).contains(&year)).then_some(Month { year, month })
+        ((1..=12).contains(&month) && (1970..=2200).contains(&year))
+            .then_some(Month { year, month })
     }
 
     pub fn of(date: NaiveDate) -> Self {
-        Month { year: date.year(), month: date.month() }
+        Month {
+            year: date.year(),
+            month: date.month(),
+        }
     }
 
     pub fn year(self) -> i32 {
@@ -53,7 +57,10 @@ impl Month {
     /// The month `n` months later (or earlier, for negative `n`).
     pub fn plus_months(self, n: i32) -> Self {
         let index = self.year * 12 + (self.month as i32 - 1) + n;
-        Month { year: index.div_euclid(12), month: index.rem_euclid(12) as u32 + 1 }
+        Month {
+            year: index.div_euclid(12),
+            month: index.rem_euclid(12) as u32 + 1,
+        }
     }
 
     /// Whole months from `self` to `other` (positive when `other` is later).
@@ -115,7 +122,9 @@ mod tests {
     #[test]
     fn parse_and_print() {
         assert_eq!(m("2026-11").to_string(), "2026-11");
-        for bad in ["2026-13", "2026-00", "26-11", "2026-1", "november", "", "2026/11"] {
+        for bad in [
+            "2026-13", "2026-00", "26-11", "2026-1", "november", "", "2026/11",
+        ] {
             assert!(bad.parse::<Month>().is_err(), "{bad}");
         }
     }

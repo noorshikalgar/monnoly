@@ -20,14 +20,18 @@ const PIN_KEY: &str = "pin_hash";
 
 fn check_pin(pin: &str) -> AppResult<()> {
     let ok = (4..=6).contains(&pin.len()) && pin.chars().all(|c| c.is_ascii_digit());
-    ok.then_some(()).ok_or_else(|| AppError::bad("the PIN must be 4 to 6 digits"))
+    ok.then_some(())
+        .ok_or_else(|| AppError::bad("the PIN must be 4 to 6 digits"))
 }
 
 async fn check_password(state: &AppState, user: &CurrentUser, password: String) -> AppResult<()> {
     if state.login_locked(&user.username) {
         return Err(AppError::TooManyRequests);
     }
-    let hash: String = sqlx::query_scalar("SELECT password_hash FROM users WHERE id = ?").bind(&user.id).fetch_one(&state.db).await?;
+    let hash: String = sqlx::query_scalar("SELECT password_hash FROM users WHERE id = ?")
+        .bind(&user.id)
+        .fetch_one(&state.db)
+        .await?;
     if !auth::verify_password(password, hash).await? {
         state.record_login_failure(&user.username);
         return Err(AppError::bad("the password is wrong"));
@@ -36,7 +40,9 @@ async fn check_password(state: &AppState, user: &CurrentUser, password: String) 
 }
 
 pub async fn status(State(state): State<AppState>, _user: CurrentUser) -> AppResult<Json<Value>> {
-    Ok(Json(json!({ "has_pin": setting(&state, PIN_KEY).await?.is_some() })))
+    Ok(Json(
+        json!({ "has_pin": setting(&state, PIN_KEY).await?.is_some() }),
+    ))
 }
 
 #[derive(Deserialize)]
@@ -45,7 +51,11 @@ pub struct SetPin {
     password: String,
 }
 
-pub async fn set_pin(State(state): State<AppState>, user: CurrentUser, Json(req): Json<SetPin>) -> AppResult<Json<Value>> {
+pub async fn set_pin(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Json(req): Json<SetPin>,
+) -> AppResult<Json<Value>> {
     check_pin(&req.pin)?;
     check_password(&state, &user, req.password).await?;
     let hash = auth::hash_password(req.pin).await?;
@@ -62,9 +72,16 @@ pub struct RemovePin {
     password: String,
 }
 
-pub async fn remove_pin(State(state): State<AppState>, user: CurrentUser, Json(req): Json<RemovePin>) -> AppResult<Json<Value>> {
+pub async fn remove_pin(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Json(req): Json<RemovePin>,
+) -> AppResult<Json<Value>> {
     check_password(&state, &user, req.password).await?;
-    sqlx::query("DELETE FROM settings WHERE key = ?").bind(PIN_KEY).execute(&state.db).await?;
+    sqlx::query("DELETE FROM settings WHERE key = ?")
+        .bind(PIN_KEY)
+        .execute(&state.db)
+        .await?;
     Ok(Json(json!({ "has_pin": false })))
 }
 
@@ -74,7 +91,11 @@ pub struct Unlock {
 }
 
 /// Checks the PIN. Wrong guesses lock it for a while, like sign-in.
-pub async fn unlock(State(state): State<AppState>, user: CurrentUser, Json(req): Json<Unlock>) -> AppResult<Json<Value>> {
+pub async fn unlock(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Json(req): Json<Unlock>,
+) -> AppResult<Json<Value>> {
     let key = format!("pin:{}", user.id);
     if state.login_locked(&key) {
         return Err(AppError::TooManyRequests);

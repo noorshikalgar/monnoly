@@ -4,7 +4,9 @@
 use axum::Json;
 use axum::extract::{Path, Query, State};
 use chrono::Local;
-use monnoly_core::{Every, Month, Status, Verdict, check_amount_or_zero, clean_label, clean_note, verdict};
+use monnoly_core::{
+    Every, Month, Status, Verdict, check_amount_or_zero, clean_label, clean_note, verdict,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::FromRow;
@@ -74,7 +76,12 @@ pub async fn materialize(state: &AppState, month: Month) -> AppResult<()> {
     .await?;
     let now = now_ms();
     for r in regulars {
-        let (Ok(start), Some(every)) = (r.start_month.parse::<Month>(), Every::new(r.every_months as u32)) else { continue };
+        let (Ok(start), Some(every)) = (
+            r.start_month.parse::<Month>(),
+            Every::new(r.every_months as u32),
+        ) else {
+            continue;
+        };
         let end = r.end_month.as_deref().and_then(|e| e.parse().ok());
         if !every.falls_in(start, end, month) {
             continue;
@@ -114,17 +121,29 @@ pub async fn materialize(state: &AppState, month: Month) -> AppResult<()> {
 }
 
 async fn items_of(state: &AppState, month: Month) -> AppResult<Vec<Item>> {
-    Ok(sqlx::query_as(&format!("{ITEM_SELECT} WHERE i.month = ? AND i.removed = 0 ORDER BY i.due_day, i.created_at")).bind(month.to_string()).fetch_all(&state.db).await?)
+    Ok(sqlx::query_as(&format!(
+        "{ITEM_SELECT} WHERE i.month = ? AND i.removed = 0 ORDER BY i.due_day, i.created_at"
+    ))
+    .bind(month.to_string())
+    .fetch_all(&state.db)
+    .await?)
 }
 
 pub async fn item(state: &AppState, id: &str) -> AppResult<Item> {
-    Ok(sqlx::query_as(&format!("{ITEM_SELECT} WHERE i.id = ? AND i.removed = 0")).bind(id).fetch_one(&state.db).await?)
+    Ok(
+        sqlx::query_as(&format!("{ITEM_SELECT} WHERE i.id = ? AND i.removed = 0"))
+            .bind(id)
+            .fetch_one(&state.db)
+            .await?,
+    )
 }
 
 /// The income for a month and whether it was set for that month only.
 async fn income_of(state: &AppState, month: Month, usual: i64) -> AppResult<(i64, bool)> {
-    let own: Option<i64> =
-        sqlx::query_scalar("SELECT amount FROM month_income WHERE month = ?").bind(month.to_string()).fetch_optional(&state.db).await?;
+    let own: Option<i64> = sqlx::query_scalar("SELECT amount FROM month_income WHERE month = ?")
+        .bind(month.to_string())
+        .fetch_optional(&state.db)
+        .await?;
     Ok(own.map_or((usual, false), |a| (a, true)))
 }
 
@@ -140,7 +159,11 @@ pub struct MonthView {
     items: Vec<Item>,
 }
 
-pub async fn get_month(State(state): State<AppState>, _user: CurrentUser, Path(m): Path<String>) -> AppResult<Json<MonthView>> {
+pub async fn get_month(
+    State(state): State<AppState>,
+    _user: CurrentUser,
+    Path(m): Path<String>,
+) -> AppResult<Json<MonthView>> {
     let month = parse_month(&m)?;
     materialize(&state, month).await?;
     let settings = load_settings(&state).await?;
@@ -178,7 +201,10 @@ pub async fn set_income(
                 .await?;
         }
         None => {
-            sqlx::query("DELETE FROM month_income WHERE month = ?").bind(month.to_string()).execute(&state.db).await?;
+            sqlx::query("DELETE FROM month_income WHERE month = ?")
+                .bind(month.to_string())
+                .execute(&state.db)
+                .await?;
         }
     }
     Ok(Json(json!({ "ok": true })))
@@ -204,8 +230,17 @@ pub struct OutlookQuery {
 }
 
 /// Totals for `n` months from `from` (default: this month, 6 months).
-pub async fn outlook(State(state): State<AppState>, _user: CurrentUser, Query(q): Query<OutlookQuery>) -> AppResult<Json<Vec<MonthTotals>>> {
-    let from = q.from.as_deref().map(parse_month).transpose()?.unwrap_or_else(this_month);
+pub async fn outlook(
+    State(state): State<AppState>,
+    _user: CurrentUser,
+    Query(q): Query<OutlookQuery>,
+) -> AppResult<Json<Vec<MonthTotals>>> {
+    let from = q
+        .from
+        .as_deref()
+        .map(parse_month)
+        .transpose()?
+        .unwrap_or_else(this_month);
     let n = q.n.unwrap_or(6).clamp(1, 24);
     let settings = load_settings(&state).await?;
     let mut out = Vec::new();
@@ -247,12 +282,20 @@ pub struct NewItem {
 }
 
 fn check_day(day: i64) -> AppResult<i64> {
-    (1..=31).contains(&day).then_some(day).ok_or_else(|| AppError::bad("the due day must be 1 to 31"))
+    (1..=31)
+        .contains(&day)
+        .then_some(day)
+        .ok_or_else(|| AppError::bad("the due day must be 1 to 31"))
 }
 
 async fn check_group(state: &AppState, id: &str) -> AppResult<()> {
-    let found: Option<i64> = sqlx::query_scalar("SELECT 1 FROM groups WHERE id = ?").bind(id).fetch_optional(&state.db).await?;
-    found.map(|_| ()).ok_or_else(|| AppError::bad("unknown group"))
+    let found: Option<i64> = sqlx::query_scalar("SELECT 1 FROM groups WHERE id = ?")
+        .bind(id)
+        .fetch_optional(&state.db)
+        .await?;
+    found
+        .map(|_| ())
+        .ok_or_else(|| AppError::bad("unknown group"))
 }
 
 /// Adds a row to one month only (a one-off).
@@ -316,12 +359,14 @@ pub async fn update_item(
     }
     if let Some(amount) = req.amount {
         let amount = check_amount_or_zero(amount).map_err(AppError::bad)?;
-        sqlx::query("UPDATE items SET amount = ?, estimated = 0, touched = 1, updated_at = ? WHERE id = ?")
-            .bind(amount)
-            .bind(now)
-            .bind(&id)
-            .execute(&mut *tx)
-            .await?;
+        sqlx::query(
+            "UPDATE items SET amount = ?, estimated = 0, touched = 1, updated_at = ? WHERE id = ?",
+        )
+        .bind(amount)
+        .bind(now)
+        .bind(&id)
+        .execute(&mut *tx)
+        .await?;
         // The real amount of a bill that varies is the best guess for the
         // months after it that are still guesses.
         if before.varies {
@@ -340,8 +385,16 @@ pub async fn update_item(
         }
     }
     if req.name.is_some() || req.note.is_some() || req.due_day.is_some() || req.group_id.is_some() {
-        let name = req.name.as_deref().map(|n| clean_label(n, 60)).transpose()?;
-        let note = req.note.as_deref().map(|n| clean_note(Some(n), 200)).transpose()?;
+        let name = req
+            .name
+            .as_deref()
+            .map(|n| clean_label(n, 60))
+            .transpose()?;
+        let note = req
+            .note
+            .as_deref()
+            .map(|n| clean_note(Some(n), 200))
+            .transpose()?;
         let day = req.due_day.map(check_day).transpose()?;
         if let Some(g) = &req.group_id {
             check_group(&state, g).await?;
@@ -366,30 +419,49 @@ pub async fn update_item(
 
 /// Takes a row off its month. A regular's row is only marked, so it is not
 /// added back; a one-off is deleted.
-pub async fn remove_item(State(state): State<AppState>, _user: CurrentUser, Path(id): Path<String>) -> AppResult<Json<Value>> {
+pub async fn remove_item(
+    State(state): State<AppState>,
+    _user: CurrentUser,
+    Path(id): Path<String>,
+) -> AppResult<Json<Value>> {
     let it = item(&state, &id).await?;
     if it.regular_id.is_some() {
-        sqlx::query("UPDATE items SET removed = 1, updated_at = ? WHERE id = ?").bind(now_ms()).bind(&id).execute(&state.db).await?;
+        sqlx::query("UPDATE items SET removed = 1, updated_at = ? WHERE id = ?")
+            .bind(now_ms())
+            .bind(&id)
+            .execute(&state.db)
+            .await?;
     } else {
-        sqlx::query("DELETE FROM items WHERE id = ?").bind(&id).execute(&state.db).await?;
+        sqlx::query("DELETE FROM items WHERE id = ?")
+            .bind(&id)
+            .execute(&state.db)
+            .await?;
     }
     Ok(Json(json!({ "ok": true })))
 }
 
 /// Puts a row that was not paid on next month's list too (it is still owed).
-pub async fn carry_item(State(state): State<AppState>, _user: CurrentUser, Path(id): Path<String>) -> AppResult<Json<Item>> {
+pub async fn carry_item(
+    State(state): State<AppState>,
+    _user: CurrentUser,
+    Path(id): Path<String>,
+) -> AppResult<Json<Item>> {
     let it = item(&state, &id).await?;
     if it.status != Status::NotPaid.as_str() {
-        return Err(AppError::Conflict("only a not-paid row can move to next month".into()));
+        return Err(AppError::Conflict(
+            "only a not-paid row can move to next month".into(),
+        ));
     }
     let month = parse_month(&it.month)?;
     let next = month.next().to_string();
-    let already: Option<String> = sqlx::query_scalar("SELECT id FROM items WHERE month = ? AND carried_from = ? AND name = ? AND removed = 0")
-        .bind(&next)
-        .bind(&it.month)
-        .bind(&it.name)
-        .fetch_optional(&state.db)
-        .await?;
+    let already: Option<String> = sqlx::query_scalar(
+        "SELECT id FROM items WHERE month = ? AND carried_from = ? AND name = ? AND removed = 0",
+    )
+    .bind(&next)
+    .bind(&it.month)
+    .bind(&it.name)
+    .fetch_optional(&state.db)
+    .await?;
     if already.is_some() {
         return Err(AppError::Conflict("already moved to next month".into()));
     }
@@ -425,7 +497,14 @@ pub mod tests {
         (AppState::new(db, cfg), dir)
     }
 
-    async fn regular(state: &AppState, name: &str, amount: i64, varies: bool, every: i64, start: &str) -> String {
+    async fn regular(
+        state: &AppState,
+        name: &str,
+        amount: i64,
+        varies: bool,
+        every: i64,
+        start: &str,
+    ) -> String {
         let id = new_id();
         sqlx::query(
             "INSERT INTO regulars (id, group_id, name, amount, varies, due_day, every_months, start_month, created_at, updated_at)
@@ -463,7 +542,10 @@ pub mod tests {
         materialize(&state, m("2027-02")).await.unwrap();
         assert_eq!(items_of(&state, m("2027-02")).await.unwrap().len(), 1);
         materialize(&state, m("2026-11")).await.unwrap();
-        assert!(items_of(&state, m("2026-11")).await.unwrap().is_empty(), "nothing before the start");
+        assert!(
+            items_of(&state, m("2026-11")).await.unwrap().is_empty(),
+            "nothing before the start"
+        );
     }
 
     #[tokio::test]
@@ -475,15 +557,39 @@ pub mod tests {
         let dec = &items_of(&state, m("2026-12")).await.unwrap()[0];
         assert!(dec.estimated);
         // The real December bill comes in.
-        let user = CurrentUser { id: String::new(), username: String::new(), display_name: String::new(), locale: String::new(), theme: String::new(), session_id: String::new() };
-        let patch = ItemPatch { name: None, note: None, amount: Some(184_000), due_day: None, group_id: None, status: None };
-        let Json(after) = update_item(State(state.clone()), user, Path(dec.id.clone()), Json(patch)).await.unwrap();
+        let user = CurrentUser {
+            id: String::new(),
+            username: String::new(),
+            display_name: String::new(),
+            locale: String::new(),
+            theme: String::new(),
+            session_id: String::new(),
+        };
+        let patch = ItemPatch {
+            name: None,
+            note: None,
+            amount: Some(184_000),
+            due_day: None,
+            group_id: None,
+            status: None,
+        };
+        let Json(after) = update_item(
+            State(state.clone()),
+            user,
+            Path(dec.id.clone()),
+            Json(patch),
+        )
+        .await
+        .unwrap();
         assert!(!after.estimated);
         let jan = &items_of(&state, m("2027-01")).await.unwrap()[0];
         assert_eq!(jan.amount, 184_000, "January's guess follows");
         assert!(jan.estimated);
         materialize(&state, m("2027-02")).await.unwrap();
-        assert_eq!(items_of(&state, m("2027-02")).await.unwrap()[0].amount, 184_000);
+        assert_eq!(
+            items_of(&state, m("2027-02")).await.unwrap()[0].amount,
+            184_000
+        );
     }
 
     #[tokio::test]
@@ -492,7 +598,11 @@ pub mod tests {
         regular(&state, "NPS", 400_000, false, 1, "2026-12").await;
         materialize(&state, m("2026-12")).await.unwrap();
         let id = items_of(&state, m("2026-12")).await.unwrap()[0].id.clone();
-        sqlx::query("UPDATE items SET removed = 1 WHERE id = ?").bind(&id).execute(&state.db).await.unwrap();
+        sqlx::query("UPDATE items SET removed = 1 WHERE id = ?")
+            .bind(&id)
+            .execute(&state.db)
+            .await
+            .unwrap();
         materialize(&state, m("2026-12")).await.unwrap();
         assert!(items_of(&state, m("2026-12")).await.unwrap().is_empty());
     }

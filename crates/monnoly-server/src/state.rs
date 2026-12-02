@@ -42,14 +42,19 @@ pub fn lockout_for(n: u32) -> Duration {
 
 impl AppState {
     pub fn new(db: SqlitePool, cfg: Config) -> Self {
-        AppState(Arc::new(Inner { db, cfg, login_failures: Mutex::new(HashMap::new()) }))
+        AppState(Arc::new(Inner {
+            db,
+            cfg,
+            login_failures: Mutex::new(HashMap::new()),
+        }))
     }
 }
 
 impl Inner {
     pub fn login_locked(&self, key: &str) -> bool {
         let map = self.login_failures.lock().expect("lock poisoned");
-        map.get(key).is_some_and(|(n, at)| at.elapsed() < lockout_for(*n))
+        map.get(key)
+            .is_some_and(|(n, at)| at.elapsed() < lockout_for(*n))
     }
 
     pub fn record_login_failure(&self, key: &str) {
@@ -69,7 +74,10 @@ impl Inner {
     }
 
     pub fn clear_login_failures(&self, key: &str) {
-        self.login_failures.lock().expect("lock poisoned").remove(key);
+        self.login_failures
+            .lock()
+            .expect("lock poisoned")
+            .remove(key);
     }
 }
 

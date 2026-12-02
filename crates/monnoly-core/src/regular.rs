@@ -138,7 +138,12 @@ mod tests {
 
     #[test]
     fn statuses_round_trip() {
-        for s in [Status::Todo, Status::Paid, Status::Adjusted, Status::NotPaid] {
+        for s in [
+            Status::Todo,
+            Status::Paid,
+            Status::Adjusted,
+            Status::NotPaid,
+        ] {
             assert_eq!(Status::parse(s.as_str()), Some(s));
         }
         assert_eq!(Status::parse("pending"), None);

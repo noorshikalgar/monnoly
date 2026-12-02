@@ -23,11 +23,23 @@ pub struct Range {
 /// A CSV field: quoted when needed, and never read as a formula by a
 /// spreadsheet (a leading = + - @ gets a quote mark).
 fn field(s: &str) -> String {
-    let s = if s.starts_with(['=', '+', '-', '@', '\t', '\r']) { format!("'{s}") } else { s.to_string() };
-    if s.contains([',', '"', '\n', '\r']) { format!("\"{}\"", s.replace('"', "\"\"")) } else { s }
+    let s = if s.starts_with(['=', '+', '-', '@', '\t', '\r']) {
+        format!("'{s}")
+    } else {
+        s.to_string()
+    };
+    if s.contains([',', '"', '\n', '\r']) {
+        format!("\"{}\"", s.replace('"', "\"\""))
+    } else {
+        s
+    }
 }
 
-pub async fn items_csv(State(state): State<AppState>, _user: CurrentUser, Query(r): Query<Range>) -> AppResult<Response> {
+pub async fn items_csv(
+    State(state): State<AppState>,
+    _user: CurrentUser,
+    Query(r): Query<Range>,
+) -> AppResult<Response> {
     let (from, to) = (parse_month(&r.from)?, parse_month(&r.to)?);
     if to < from || from.months_until(to) > 120 {
         return Err(AppError::bad("pick at most ten years, oldest month first"));
@@ -57,7 +69,10 @@ pub async fn items_csv(State(state): State<AppState>, _user: CurrentUser, Query(
     Ok((
         [
             (header::CONTENT_TYPE, "text/csv; charset=utf-8".to_owned()),
-            (header::CONTENT_DISPOSITION, format!("attachment; filename=\"monnoly-{from}-to-{to}.csv\"")),
+            (
+                header::CONTENT_DISPOSITION,
+                format!("attachment; filename=\"monnoly-{from}-to-{to}.csv\""),
+            ),
             (header::CACHE_CONTROL, "no-store".to_owned()),
         ],
         csv,

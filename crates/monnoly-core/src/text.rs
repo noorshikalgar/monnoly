@@ -37,7 +37,10 @@ pub fn clean_note(raw: Option<&str>, max: usize) -> Result<Option<String>, TextE
     if note.chars().count() > max {
         return Err(TextError::TooLong(max));
     }
-    if note.chars().any(|c| c.is_control() && c != '\n' && c != '\t') {
+    if note
+        .chars()
+        .any(|c| c.is_control() && c != '\n' && c != '\t')
+    {
         return Err(TextError::Control);
     }
     Ok(Some(note))
@@ -49,7 +52,10 @@ mod tests {
 
     #[test]
     fn labels() {
-        assert_eq!(clean_label("  Mobile   recharge ", 40).unwrap(), "Mobile recharge");
+        assert_eq!(
+            clean_label("  Mobile   recharge ", 40).unwrap(),
+            "Mobile recharge"
+        );
         assert_eq!(clean_label("दूध", 40).unwrap(), "दूध");
         assert_eq!(clean_label("   ", 40), Err(TextError::Empty));
         assert_eq!(clean_label("abcdef", 5), Err(TextError::TooLong(5)));
@@ -60,7 +66,10 @@ mod tests {
     fn notes() {
         assert_eq!(clean_note(None, 10).unwrap(), None);
         assert_eq!(clean_note(Some("   "), 10).unwrap(), None);
-        assert_eq!(clean_note(Some(" two\r\nlines "), 20).unwrap().unwrap(), "two\nlines");
+        assert_eq!(
+            clean_note(Some(" two\r\nlines "), 20).unwrap().unwrap(),
+            "two\nlines"
+        );
         assert!(clean_note(Some("x\u{0}"), 20).is_err());
         assert!(clean_note(Some("abcdefghijk"), 10).is_err());
     }

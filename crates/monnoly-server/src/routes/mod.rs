@@ -22,19 +22,31 @@ pub fn api() -> Router<AppState> {
         .route("/auth/logout", post(account::logout))
         .route("/me", get(account::me).patch(account::update_me))
         .route("/me/password", post(account::change_password))
-        .route("/settings", get(account::get_settings).patch(account::update_settings))
+        .route(
+            "/settings",
+            get(account::get_settings).patch(account::update_settings),
+        )
         .route("/privacy", get(privacy::status))
-        .route("/privacy/pin", put(privacy::set_pin).delete(privacy::remove_pin))
+        .route(
+            "/privacy/pin",
+            put(privacy::set_pin).delete(privacy::remove_pin),
+        )
         .route("/privacy/unlock", post(privacy::unlock))
         .route("/groups", get(groups::list).post(groups::create))
         .route("/groups/order", put(groups::reorder))
         .route("/groups/{id}", put(groups::update).delete(groups::remove))
         .route("/regulars", get(regulars::list).post(regulars::create))
-        .route("/regulars/{id}", put(regulars::update).delete(regulars::remove))
+        .route(
+            "/regulars/{id}",
+            put(regulars::update).delete(regulars::remove),
+        )
         .route("/months/{month}", get(months::get_month))
         .route("/months/{month}/income", put(months::set_income))
         .route("/months/{month}/items", post(months::add_item))
-        .route("/items/{id}", axum::routing::patch(months::update_item).delete(months::remove_item))
+        .route(
+            "/items/{id}",
+            axum::routing::patch(months::update_item).delete(months::remove_item),
+        )
         .route("/items/{id}/carry", post(months::carry_item))
         .route("/outlook", get(months::outlook))
         .route("/export/items.csv", get(export::items_csv))

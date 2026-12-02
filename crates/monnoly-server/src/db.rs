@@ -12,7 +12,8 @@ pub const DB_FILE: &str = "monnoly.db";
 
 /// Opens (creating if needed) the database and applies migrations.
 pub async fn open(data_dir: &Path) -> anyhow::Result<SqlitePool> {
-    std::fs::create_dir_all(data_dir).with_context(|| format!("could not create {}", data_dir.display()))?;
+    std::fs::create_dir_all(data_dir)
+        .with_context(|| format!("could not create {}", data_dir.display()))?;
     let path = data_dir.join(DB_FILE);
     let options = SqliteConnectOptions::from_str(&format!("sqlite://{}", path.to_string_lossy()))?
         .create_if_missing(true)
@@ -22,8 +23,14 @@ pub async fn open(data_dir: &Path) -> anyhow::Result<SqlitePool> {
         .synchronous(SqliteSynchronous::Normal)
         .foreign_keys(true)
         .busy_timeout(Duration::from_secs(10));
-    let pool = SqlitePoolOptions::new().max_connections(8).connect_with(options).await?;
-    sqlx::migrate!("./migrations").run(&pool).await.context("database migration failed")?;
+    let pool = SqlitePoolOptions::new()
+        .max_connections(8)
+        .connect_with(options)
+        .await?;
+    sqlx::migrate!("./migrations")
+        .run(&pool)
+        .await
+        .context("database migration failed")?;
     Ok(pool)
 }
 

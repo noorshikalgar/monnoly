@@ -1,7 +1,9 @@
 //! Passwords, sessions and the `CurrentUser` extractor.
 
 use argon2::Argon2;
-use argon2::password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, SaltString, rand_core::OsRng};
+use argon2::password_hash::{
+    PasswordHash, PasswordHasher, PasswordVerifier, SaltString, rand_core::OsRng,
+};
 use axum::extract::FromRequestParts;
 use axum::http::request::Parts;
 use axum_extra::extract::CookieJar;
@@ -35,7 +37,11 @@ pub async fn hash_password(password: String) -> AppResult<String> {
 pub async fn verify_password(password: String, hash: String) -> AppResult<bool> {
     Ok(tokio::task::spawn_blocking(move || {
         PasswordHash::new(&hash)
-            .map(|parsed| Argon2::default().verify_password(password.as_bytes(), &parsed).is_ok())
+            .map(|parsed| {
+                Argon2::default()
+                    .verify_password(password.as_bytes(), &parsed)
+                    .is_ok()
+            })
             .unwrap_or(false)
     })
     .await?)
@@ -47,7 +53,9 @@ pub const DUMMY_HASH: &str = "$argon2id$v=19$m=19456,t=2,p=1$ZHVtbXlzYWx0ZHVtbXk
 
 pub fn check_password_strength(password: &str) -> AppResult<()> {
     if password.chars().count() < MIN_PASSWORD_LEN {
-        return Err(AppError::bad(format!("password must be at least {MIN_PASSWORD_LEN} characters")));
+        return Err(AppError::bad(format!(
+            "password must be at least {MIN_PASSWORD_LEN} characters"
+        )));
     }
     if password.chars().count() > 256 {
         return Err(AppError::bad("password is too long"));
@@ -59,13 +67,23 @@ pub fn check_password_strength(password: &str) -> AppResult<()> {
 pub fn normalize_username(raw: &str) -> AppResult<String> {
     let name = raw.trim().to_lowercase();
     let ok_len = (2..=32).contains(&name.chars().count());
-    let ok_chars = name.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '.' | '_' | '-'));
-    let ok_ends = name.chars().next().is_some_and(|c| c.is_ascii_alphanumeric())
-        && name.chars().last().is_some_and(|c| c.is_ascii_alphanumeric());
+    let ok_chars = name
+        .chars()
+        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '.' | '_' | '-'));
+    let ok_ends = name
+        .chars()
+        .next()
+        .is_some_and(|c| c.is_ascii_alphanumeric())
+        && name
+            .chars()
+            .last()
+            .is_some_and(|c| c.is_ascii_alphanumeric());
     if ok_len && ok_chars && ok_ends {
         Ok(name)
     } else {
-        Err(AppError::bad("username must be 2-32 characters: letters a-z, digits, dot, dash or underscore"))
+        Err(AppError::bad(
+            "username must be 2-32 characters: letters a-z, digits, dot, dash or underscore",
+        ))
     }
 }
 
@@ -78,7 +96,11 @@ fn token_hash(token: &str) -> Vec<u8> {
 }
 
 /// Creates a session and returns the cookie that carries its token.
-pub async fn start_session(state: &AppState, user_id: &str, user_agent: Option<String>) -> AppResult<Cookie<'static>> {
+pub async fn start_session(
+    state: &AppState,
+    user_id: &str,
+    user_agent: Option<String>,
+) -> AppResult<Cookie<'static>> {
     let mut bytes = [0u8; 32];
     rand::rngs::OsRng.fill_bytes(&mut bytes);
     let token = URL_SAFE_NO_PAD.encode(bytes);
@@ -96,7 +118,11 @@ pub async fn start_session(state: &AppState, user_id: &str, user_agent: Option<S
     .bind(now)
     .execute(&state.db)
     .await?;
-    Ok(session_cookie(state, token, time::Duration::days(SESSION_DAYS)))
+    Ok(session_cookie(
+        state,
+        token,
+        time::Duration::days(SESSION_DAYS),
+    ))
 }
 
 fn session_cookie(state: &AppState, value: String, max_age: time::Duration) -> Cookie<'static> {
@@ -115,7 +141,10 @@ pub fn clear_cookie(state: &AppState) -> Cookie<'static> {
 
 pub async fn end_session(state: &AppState, jar: &CookieJar) -> AppResult<()> {
     if let Some(c) = jar.get(SESSION_COOKIE) {
-        sqlx::query("DELETE FROM sessions WHERE token_hash = ?").bind(token_hash(c.value())).execute(&state.db).await?;
+        sqlx::query("DELETE FROM sessions WHERE token_hash = ?")
+            .bind(token_hash(c.value()))
+            .execute(&state.db)
+            .await?;
     }
     Ok(())
 }
@@ -135,9 +164,16 @@ pub struct CurrentUser {
 impl FromRequestParts<AppState> for CurrentUser {
     type Rejection = AppError;
 
-    async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, Self::Rejection> {
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
         let jar = CookieJar::from_headers(&parts.headers);
-        let token = jar.get(SESSION_COOKIE).ok_or(AppError::Unauthorized)?.value().to_string();
+        let token = jar
+            .get(SESSION_COOKIE)
+            .ok_or(AppError::Unauthorized)?
+            .value()
+            .to_string();
         let now = now_ms();
         let user: CurrentUser = sqlx::query_as(
             "SELECT u.id, u.username, u.display_name, u.locale, u.theme, s.id AS session_id
@@ -181,7 +217,11 @@ mod tests {
         // reveal which usernames exist.
         assert!(PasswordHash::new(DUMMY_HASH).is_ok());
         let start = std::time::Instant::now();
-        assert!(!verify_password("x".into(), DUMMY_HASH.into()).await.unwrap());
+        assert!(
+            !verify_password("x".into(), DUMMY_HASH.into())
+                .await
+                .unwrap()
+        );
         assert!(start.elapsed() > std::time::Duration::from_millis(5));
     }
 }
