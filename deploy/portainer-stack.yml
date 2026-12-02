@@ -1,0 +1,31 @@
+# Monnoly as a Portainer stack, using the ready-made image (nothing to build).
+#
+#   Portainer → Stacks → Add stack → Web editor → paste this file.
+#   Optional environment variables:
+#     MONNOLY_PORT             port on the host (default 8789)
+#     MONNOLY_SECURE_COOKIES   true when Monnoly is served over HTTPS
+#     MONNOLY_BACKUP_HOURS     hours between automatic backups (default 24, 0 = off)
+#     MONNOLY_BACKUP_KEEP      backups to keep (default 14)
+#     TZ                       time zone (default Asia/Kolkata)
+#   Deploy, then open http://<server>:8789 and create your account.
+#
+# Updating: Stacks → monnoly → "Pull and redeploy". Database changes apply on start.
+# Everything lives in the monnoly-data volume; backups are in its backups/ folder
+# (Settings → Backups).
+
+services:
+  monnoly:
+    image: ghcr.io/noorshikalgar/monnoly:latest
+    restart: unless-stopped
+    environment:
+      MONNOLY_SECURE_COOKIES: ${MONNOLY_SECURE_COOKIES:-false}
+      MONNOLY_BACKUP_HOURS: ${MONNOLY_BACKUP_HOURS:-24}
+      MONNOLY_BACKUP_KEEP: ${MONNOLY_BACKUP_KEEP:-14}
+      TZ: ${TZ:-Asia/Kolkata}
+    ports:
+      - "${MONNOLY_PORT:-8789}:8789"
+    volumes:
+      - monnoly-data:/data
+
+volumes:
+  monnoly-data:

@@ -1,0 +1,12 @@
+[package]
+name = "monnoly-core"
+description = "Monnoly domain logic: money, months, regular payments"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+chrono.workspace = true
+serde.workspace = true
+thiserror.workspace = true

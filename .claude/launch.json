@@ -1,0 +1,19 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "api",
+      "runtimeExecutable": "cargo",
+      "runtimeArgs": ["run", "-p", "monnoly-server"],
+      "env": { "MONNOLY_DATA_DIR": "./data-test", "MONNOLY_BIND": "127.0.0.1:8790", "MONNOLY_BACKUP_HOURS": "0" },
+      "port": 8790
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--dir", "web", "dev"],
+      "env": { "MONNOLY_API": "http://127.0.0.1:8790" },
+      "port": 5275
+    }
+  ]
+}
