@@ -11,6 +11,7 @@ mod backups;
 mod export;
 mod groups;
 pub mod months;
+mod overview;
 mod privacy;
 mod regulars;
 
@@ -49,6 +50,8 @@ pub fn api() -> Router<AppState> {
         )
         .route("/items/{id}/carry", post(months::carry_item))
         .route("/outlook", get(months::outlook))
+        .route("/overview", get(overview::overview))
+        .route("/reflections/{year}", put(overview::save_reflection))
         .route("/export/items.csv", get(export::items_csv))
         .route("/backups", get(backups::backups).post(backups::backup_now))
         .route("/backups/{name}", get(backups::backup_download))

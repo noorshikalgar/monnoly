@@ -28,7 +28,8 @@ export function currentMe(): Me {
 
 const media = typeof window !== 'undefined' ? matchMedia('(prefers-color-scheme: dark)') : null;
 
-export const theme = $state<{ choice: ThemeChoice }>({
+export const theme = $state<{ choice: ThemeChoice; resolved: string }>({
+	resolved: 'light',
 	choice: ((): ThemeChoice => {
 		try {
 			return (localStorage.getItem('monnoly-theme') as ThemeChoice) || 'system';
@@ -47,6 +48,7 @@ export function applyTheme(choice: ThemeChoice) {
 	}
 	const resolved = choice === 'system' ? (media?.matches ? 'dark' : 'light') : choice;
 	document.documentElement.dataset.theme = resolved;
+	theme.resolved = resolved;
 	const meta = document.querySelector('meta[name="theme-color"]');
 	meta?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
 }

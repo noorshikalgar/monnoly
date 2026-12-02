@@ -40,7 +40,10 @@ export function setLocale(locale: Locale) {
 
 /** Translates a key, filling `{placeholders}`. Reactive: re-renders on language change. */
 export function t(key: MessageKey, params?: Record<string, string | number>): string {
-	let text = dictionaries[i18n.locale]?.[key] ?? en[key] ?? key;
+	// A key may have a `.one` form for n = 1 ("1 payment", not "1 payments").
+	const k1 = (params?.n === 1 ? `${key}.one` : key) as MessageKey;
+	const dict = dictionaries[i18n.locale];
+	let text = dict?.[k1] ?? en[k1] ?? dict?.[key] ?? en[key] ?? key;
 	if (params) {
 		for (const [k, v] of Object.entries(params)) {
 			text = text.replaceAll(`{${k}}`, String(v));

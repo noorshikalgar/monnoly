@@ -1,4 +1,4 @@
-import type { BackupFile, BackupInfo, Group, Item, Me, MonthTotals, MonthView, Regular, RegularInput, Settings, Status } from './types';
+import type { BackupFile, BackupInfo, Group, Item, Me, MonthTotals, MonthView, Overview, Reflection, Regular, RegularInput, Settings, Status } from './types';
 
 export class ApiError extends Error {
 	constructor(
@@ -77,6 +77,8 @@ export const api = {
 	deleteItem: (id: string) => del(`/items/${id}`),
 	carryItem: (id: string) => post<Item>(`/items/${id}/carry`),
 	outlook: (from: string, n = 6) => get<MonthTotals[]>(`/outlook?from=${from}&n=${n}`),
+	overview: (year: number) => get<Overview>(`/overview?year=${year}`),
+	saveReflection: (year: number, r: Reflection) => put<Reflection>(`/reflections/${year}`, r),
 	exportUrl: (from: string, to: string) => `/api/export/items.csv?from=${from}&to=${to}`,
 
 	privacy: () => get<{ has_pin: boolean }>('/privacy'),

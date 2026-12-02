@@ -1,5 +1,5 @@
 //! Regular payments (the ones that come back every month, quarter or year),
-//! what state a month's row is in, and whether a month is bearable.
+//! what state a month's row is in, and whether a month is comfortable, tight or short.
 
 use serde::{Deserialize, Serialize};
 

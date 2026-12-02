@@ -164,6 +164,7 @@
 					<span class="absolute left-3.5 top-1/2 -translate-y-1/2 font-semibold text-muted">₹</span>
 					<input id="income" class="input pl-8 tabular-nums" type={privacy.hidden ? 'password' : 'text'} inputmode="decimal" bind:value={income} placeholder="0" />
 				</div>
+				<p class="text-xs text-muted mt-1">{t('settings.incomeFrom')}</p>
 			</div>
 			<div>
 				<label class="label" for="cushion">{t('settings.cushion')}</label>

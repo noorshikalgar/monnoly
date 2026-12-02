@@ -39,7 +39,7 @@ export function totals(items: Item[], income: Paise, cushionPct: number): Totals
 	};
 }
 
-/** Same rule as the server (monnoly-core): below zero is not bearable,
+/** Same rule as the server (monnoly-core): below zero is short,
  * below the cushion is tight. */
 export function verdictOf(income: Paise, out: Paise, cushionPct: number): Verdict {
 	const left = income - out;

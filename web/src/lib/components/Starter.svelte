@@ -20,19 +20,21 @@
 		varies?: boolean;
 		every?: number;
 	}
+	// Common monthly commitments in Indian households (rent, EMIs, card
+	// bills, SIPs, insurance, school fees, help, maintenance, utilities).
 	const IDEAS: Idea[] = [
-		{ key: 'idea.card', group: 'cards', day: 5, varies: true },
-		{ key: 'idea.home', group: 'home', day: 1 },
 		{ key: 'idea.rent', group: 'home', day: 1 },
-		{ key: 'idea.emi', group: 'home', day: 5 },
+		{ key: 'idea.emi', group: 'cards', day: 5 },
+		{ key: 'idea.card', group: 'cards', day: 15, varies: true },
 		{ key: 'idea.sip', group: 'savings', day: 7 },
-		{ key: 'idea.ppf', group: 'savings', day: 4 },
-		{ key: 'idea.nps', group: 'savings', day: 15 },
-		{ key: 'idea.rd', group: 'savings', day: 10 },
+		{ key: 'idea.insurance', group: 'savings', day: 25, every: 12 },
+		{ key: 'idea.schoolFees', group: 'home', day: 10, every: 3 },
+		{ key: 'idea.help', group: 'home', day: 1 },
+		{ key: 'idea.maintenance', group: 'home', day: 5 },
 		{ key: 'idea.electricity', group: 'bills', day: 20, varies: true },
-		{ key: 'idea.internet', group: 'bills', day: 10 },
+		{ key: 'idea.gas', group: 'bills', day: 12, varies: true },
 		{ key: 'idea.mobile', group: 'bills', day: 14 },
-		{ key: 'idea.insurance', group: 'bills', day: 25, every: 12 }
+		{ key: 'idea.subscriptions', group: 'bills', day: 18 }
 	];
 
 	let income = $state('');

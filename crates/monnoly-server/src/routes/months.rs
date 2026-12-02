@@ -139,12 +139,23 @@ pub async fn item(state: &AppState, id: &str) -> AppResult<Item> {
 }
 
 /// The income for a month and whether it was set for that month only.
-async fn income_of(state: &AppState, month: Month, usual: i64) -> AppResult<(i64, bool)> {
+/// Otherwise it is the usual income that applied then (see income_history),
+/// or today's usual income when it never changed.
+pub async fn income_of(state: &AppState, month: Month, usual: i64) -> AppResult<(i64, bool)> {
     let own: Option<i64> = sqlx::query_scalar("SELECT amount FROM month_income WHERE month = ?")
         .bind(month.to_string())
         .fetch_optional(&state.db)
         .await?;
-    Ok(own.map_or((usual, false), |a| (a, true)))
+    if let Some(a) = own {
+        return Ok((a, true));
+    }
+    let then: Option<i64> = sqlx::query_scalar(
+        "SELECT amount FROM income_history WHERE month <= ? ORDER BY month DESC LIMIT 1",
+    )
+    .bind(month.to_string())
+    .fetch_optional(&state.db)
+    .await?;
+    Ok((then.unwrap_or(usual), false))
 }
 
 #[derive(Serialize)]

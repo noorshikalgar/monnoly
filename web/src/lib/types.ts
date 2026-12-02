@@ -109,3 +109,65 @@ export interface BackupInfo {
 	keep: number;
 	items: BackupFile[];
 }
+
+// ---- Overview (looking back) ---------------------------------------------
+
+export type MonthKind = 'past' | 'current' | 'ahead';
+
+export interface MonthStat {
+	month: string;
+	kind: MonthKind;
+	/** The month has rows; without them all amounts are 0 and mean "not tracked". */
+	has_data: boolean;
+	income: Paise;
+	/** Paid + to pay + not paid (adjusted rows are not counted). */
+	out: Paise;
+	paid: Paise;
+	adjusted: Paise;
+	not_paid: Paise;
+	by_group: Record<string, Paise>;
+	verdict: Verdict | null;
+}
+
+export interface RowStat {
+	name: string;
+	group_id: string;
+	total: Paise;
+	prev_total: Paise;
+	months: number;
+	adjusted_count: number;
+	adjusted_total: Paise;
+	not_paid_count: number;
+}
+
+export interface YearStat {
+	year: number;
+	months: number;
+	income: Paise;
+	out: Paise;
+	paid: Paise;
+	adjusted: Paise;
+	not_paid: Paise;
+	by_group: Record<string, Paise>;
+}
+
+export interface Reflection {
+	went_well: string | null;
+	surprised: string | null;
+	next_time: string | null;
+	updated_at?: number | null;
+}
+
+export interface Overview {
+	year: number;
+	today: string;
+	cushion_pct: number;
+	upto: number;
+	first_month: string | null;
+	months: MonthStat[];
+	prev_months: MonthStat[];
+	rows: RowStat[];
+	years: YearStat[];
+	reflection: Reflection;
+	prev_reflection: Reflection;
+}

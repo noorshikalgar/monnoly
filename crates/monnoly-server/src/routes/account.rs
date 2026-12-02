@@ -284,7 +284,7 @@ pub async fn change_password(
 pub struct Settings {
     /// Usual monthly income, in paise.
     pub income: i64,
-    /// Share of income (percent) to keep left over for a month to be bearable.
+    /// Share of income (percent) to keep left over for a month to be comfortable.
     pub cushion_pct: u32,
 }
 
@@ -324,6 +324,29 @@ pub async fn update_settings(
     let mut pairs: Vec<(&str, String)> = Vec::new();
     if let Some(income) = req.income {
         monnoly_core::check_amount_or_zero(income).map_err(AppError::bad)?;
+        let before = load_settings(&state).await?.income;
+        let has_history: Option<i64> = sqlx::query_scalar("SELECT 1 FROM income_history LIMIT 1")
+            .fetch_optional(&state.db)
+            .await?;
+        // Typing the income for the first time (it was 0) is not a change:
+        // it is the usual income for every month until it changes.
+        if income != before && (before > 0 || has_history.is_some()) {
+            // A new usual income applies from this month on; earlier months
+            // keep the one they had (the first change remembers the old one).
+            let mut tx = state.db.begin().await?;
+            sqlx::query(
+                "INSERT OR IGNORE INTO income_history (month, amount) VALUES ('0000-01', ?)",
+            )
+            .bind(before)
+            .execute(&mut *tx)
+            .await?;
+            sqlx::query("INSERT INTO income_history (month, amount) VALUES (?, ?) ON CONFLICT (month) DO UPDATE SET amount = excluded.amount")
+                .bind(crate::routes::months::this_month().to_string())
+                .bind(income)
+                .execute(&mut *tx)
+                .await?;
+            tx.commit().await?;
+        }
         pairs.push(("income", income.to_string()));
     }
     if let Some(pct) = req.cushion_pct {

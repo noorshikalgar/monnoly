@@ -1,7 +1,7 @@
 // The app's sections. The sidebar and the phone's bottom bar both read this
 // list, so a new section is added in one place.
 
-import { CalendarRange, ListChecks, Repeat, Settings } from '@lucide/svelte';
+import { CalendarRange, ChartColumnBig, ListChecks, Repeat, Settings } from '@lucide/svelte';
 import type { Component } from 'svelte';
 import type { MessageKey } from './i18n/index.svelte';
 
@@ -15,6 +15,7 @@ export const NAV: NavItem[] = [
 	{ href: '/', label: 'nav.month', icon: ListChecks },
 	{ href: '/regulars', label: 'nav.regulars', icon: Repeat },
 	{ href: '/ahead', label: 'nav.ahead', icon: CalendarRange },
+	{ href: '/overview', label: 'nav.overview', icon: ChartColumnBig },
 	{ href: '/settings', label: 'nav.settings', icon: Settings }
 ];
 

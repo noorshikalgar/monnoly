@@ -4,11 +4,11 @@
 
 # Monnoly
 
-**Is this month bearable?**
+**Know your month before it starts.**
 
-Card bills, home kharcha, SIPs and bills in one short monthly list that fills
-itself, with what is left of your income and an honest answer. On a computer
-you own, in English, हिंदी and मराठी.
+Rent, EMIs, card bills, SIPs, insurance and utilities in one monthly list that
+fills itself, with what is left of your salary, and a yearly look back. On a
+computer you own, in English, हिंदी and मराठी.
 
 [![Tests](https://github.com/noorshikalgar/monnoly/actions/workflows/test.yml/badge.svg)](https://github.com/noorshikalgar/monnoly/actions/workflows/test.yml)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-6d28d9)](LICENSE)
@@ -16,29 +16,31 @@ you own, in English, हिंदी and मराठी.
 ![SvelteKit](https://img.shields.io/badge/web-SvelteKit-ff3e00)
 ![Languages](https://img.shields.io/badge/languages-English%20%7C%20Hindi%20%7C%20Marathi-6d28d9)
 
-[Website](https://noorshikalgar.github.io/monnoly/) · [Features](#features) · [Privacy lock](#privacy-lock) · [Install](#install) · [Security](SECURITY.md)
+[Website](https://noorshikalgar.github.io/monnoly/) · [Features](#features) · [Overview](#overview) · [Privacy lock](#privacy-lock) · [Install](#install) · [Security](SECURITY.md)
 
 <br>
 
-<img src="docs/screenshots/month.webp" alt="Monnoly's month view: left over, the verdict, and credit cards, home and savings with their status" width="900">
+<img src="docs/screenshots/month.webp" alt="Monnoly's month view: what is left over, the verdict, and each payment with its status" width="900">
 
 </div>
 
 ## Why Monnoly
 
-Every month has the same list: credit card bills, money for home, the SIP, PPF
-and NPS, electricity and internet. Many people keep it in a spreadsheet or a
-Notion table, add it up against the salary and decide whether the month works.
-Card bills arrive before their month starts, so next month needs planning too.
+For most salaried households, much of the salary is spoken for before the
+month begins: rent, loan EMIs, card bills, SIPs, insurance premiums, school
+fees, household help, society maintenance and utilities. Many people keep these
+in a spreadsheet or a notes app, add them up against the salary and decide
+whether the month works. A card bill is spent the month before it is due, so
+next month needs planning too.
 
 That works, but each month is copied by hand, totals break, the electricity
 amount is a guess, and the plan lives on someone else's servers.
 
 Monnoly does one thing: it keeps that list for you. Regular payments come back
 by themselves, varying ones are estimated, and the top of the screen always
-says what is left over and whether the month is **bearable**, **tight** or
-**not bearable**. It is for one person, runs on a small home server, never
-talks to your bank, and keeps everything in one SQLite file you own.
+says what is left over and whether the month is **comfortable**, **tight**
+or **short**. It is for one person, runs on a small home server, never
+talks to your bank or reads your SMS, and keeps everything in one SQLite file you own.
 
 Monnoly is part of the nnoly family with
 [Fennoly](https://github.com/noorshikalgar/fennoly) (family documents) and
@@ -47,8 +49,8 @@ Monnoly is part of the nnoly family with
 ## Features
 
 ### The month
-- **One list per month**, grouped: Credit cards, Home, Savings & investments,
-  Bills. Rename them, add your own, pick icons and colours, reorder.
+- **One list per month**, grouped: Cards & loans, Home & family, Savings &
+  insurance, Bills & utilities. Rename them, add your own, pick icons and colours, reorder.
 - **Left over, and a verdict:** income minus what goes out. "Tight" when less
   than your cushion (10% of income by default) is left.
 - **Four states for every row:**
@@ -74,12 +76,29 @@ Monnoly is part of the nnoly family with
   real one.
 - **Start and end months**, for an EMI with a last date.
 - Change one month only, or the amount for all coming months.
-- **Starter ideas** on an empty month: card bill, home, rent, EMI, SIP, PPF,
-  NPS, RD, electricity, internet, mobile, insurance.
+- **Starter ideas** on an empty month: card bill, rent, EMI, SIP, insurance,
+  school fees, household help, maintenance, electricity, gas, mobile and
+  internet, subscriptions.
 
 ### Ahead
 - **Next month** on the month page, and up to **12 months** on the Ahead page:
   what goes out, what is left, and the verdict, before the month starts.
+
+### Overview
+- **Your year at a glance:** what went out, income, what was left, payments
+  skipped on purpose and payments missed.
+- **Every month marked** comfortable, tight or short, and a chart of each
+  month by group, with your income as a line.
+- **Where it went:** each group and its biggest rows, against the same months
+  of last year.
+- **Five years** side by side: an average month's income and spending, so a
+  part-tracked year still compares fairly.
+- **Looking back:** plain sentences about the year (best and hardest month,
+  what grew most), and three short notes you write and see again next year.
+- Nothing is guessed: months you never planned stay empty, months ahead are
+  drawn faint and not counted.
+
+<img src="docs/screenshots/overview.webp" alt="The Overview page" width="900">
 
 ### Privacy lock
 - One tap on the eye **hides every amount** as `₹ •••••`: totals, rows and

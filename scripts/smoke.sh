@@ -180,6 +180,17 @@ api "$ME" DELETE /api/privacy/pin '{"password":"longenough1"}' > /dev/null
 [ "$(api "$ME" GET /api/privacy | jget "['has_pin']")" = "False" ] || fail "PIN removed"
 ok "PIN: set and removed with the password, unlock checks it"
 
+# --- overview -------------------------------------------------------------------
+OV=$(api "$ME" GET /api/overview)
+[ "$(echo "$OV" | py "(len(d['months']), len(d['prev_months']), len(d['years']), d['year'] == int(d['today'][:4]))")" = "(12, 12, 5, True)" ] || fail "overview shape"
+Y=$(echo "$OV" | py "d['year']")
+expect 400 "overview refuses a year far ahead" "$ME" GET /api/overview?year=2999
+api "$ME" PUT "/api/reflections/$Y" '{"went_well":"  Paid every bill.  ","surprised":"","next_time":"Save more."}' > /dev/null
+[ "$(api "$ME" GET /api/overview | py "(d['reflection']['went_well'], d['reflection']['surprised'], d['reflection']['next_time'])")" = "('Paid every bill.', None, 'Save more.')" ] || fail "reflection saved and trimmed"
+LONG=$(python3 -c "print('x'*2001)")
+expect 400 "a reflection note over 2000 characters is refused" "$ME" PUT "/api/reflections/$Y" "{\"went_well\":\"$LONG\"}"
+ok "overview and reflections"
+
 # --- export and backups ---------------------------------------------------------
 api "$ME" POST /api/months/2030-05/items "{\"group_id\":\"$G\",\"name\":\"=HYPERLINK(1)\",\"amount\":100,\"due_day\":1}" > /dev/null
 CSV=$(api "$ME" GET "/api/export/items.csv?from=2030-01&to=2030-12")
