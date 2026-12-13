@@ -18,7 +18,7 @@ use crate::auth::CurrentUser;
 use crate::db::now_ms;
 use crate::error::{AppError, AppResult};
 use crate::routes::account::load_settings;
-use crate::routes::months::{income_of, materialize, this_month};
+use crate::routes::months::{income_total, materialize, this_month};
 use crate::state::AppState;
 
 const YEARS_BACK: i32 = 5;
@@ -141,12 +141,13 @@ fn month_stat(
     today: Month,
     income: i64,
     lines: &[&Line],
+    spent: i64,
     cushion_pct: u32,
 ) -> MonthStat {
     let mut st = MonthStat {
         month,
         kind: kind_of(month, today),
-        has_data: !lines.is_empty(),
+        has_data: !lines.is_empty() || spent > 0,
         income,
         out: 0,
         paid: 0,
@@ -168,6 +169,12 @@ fn month_stat(
                 }
             }
         }
+    }
+    // Day-to-day spending: already paid, shown as its own line.
+    if spent > 0 {
+        st.out += spent;
+        st.paid += spent;
+        st.by_group.insert("spending".into(), spent);
     }
     if st.has_data {
         st.verdict = Some(verdict(income, st.out, cushion_pct));
@@ -227,12 +234,20 @@ pub async fn overview(
     while m <= last {
         let key = m.to_string();
         let rows = by_month.get(key.as_str()).map(Vec::as_slice).unwrap_or(&[]);
-        let income = if rows.is_empty() {
+        let spent = crate::routes::daily::spent_in(&state, m).await?;
+        let income = if rows.is_empty() && spent == 0 {
             0
         } else {
-            income_of(&state, m, settings.income).await?.0
+            income_total(&state, m, settings.income).await?
         };
-        stats.push(month_stat(m, today, income, rows, settings.cushion_pct));
+        stats.push(month_stat(
+            m,
+            today,
+            income,
+            rows,
+            spent,
+            settings.cushion_pct,
+        ));
         m = m.next();
     }
 
@@ -391,6 +406,7 @@ pub async fn save_reflection(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::routes::months::income_of;
     use crate::routes::months::tests::state;
 
     fn user() -> CurrentUser {

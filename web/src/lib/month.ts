@@ -10,6 +10,8 @@ export interface Totals {
 	todo: Paise;
 	adjusted: Paise;
 	notPaid: Paise;
+	/** Day-to-day spending (counted as going out and paid). */
+	spent: Paise;
 	left: Paise;
 	/** Left over as a share of income (0..1); 0 when there is no income. */
 	leftShare: number;
@@ -17,18 +19,19 @@ export interface Totals {
 	count: Record<Status, number>;
 }
 
-export function totals(items: Item[], income: Paise, cushionPct: number): Totals {
+export function totals(items: Item[], income: Paise, cushionPct: number, spent: Paise = 0): Totals {
 	const sum: Record<Status, Paise> = { todo: 0, paid: 0, adjusted: 0, not_paid: 0 };
 	const count: Record<Status, number> = { todo: 0, paid: 0, adjusted: 0, not_paid: 0 };
 	for (const it of items) {
 		sum[it.status] += it.amount;
 		count[it.status]++;
 	}
-	const out = sum.todo + sum.paid + sum.not_paid;
+	const out = sum.todo + sum.paid + sum.not_paid + spent;
 	const left = income - out;
 	return {
 		out,
-		paid: sum.paid,
+		paid: sum.paid + spent,
+		spent,
 		todo: sum.todo,
 		adjusted: sum.adjusted,
 		notPaid: sum.not_paid,

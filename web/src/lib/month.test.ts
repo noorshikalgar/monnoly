@@ -29,6 +29,11 @@ describe('totals', () => {
 		expect(t.verdict).toBe('bearable');
 	});
 
+	it('counts day-to-day spending as going out and paid', () => {
+		const t = totals([item('paid', 100), item('todo', 200)], 1000, 10, 150);
+		expect([t.out, t.paid, t.spent, t.left]).toEqual([450, 250, 150, 550]);
+	});
+
 	it('gives the same verdict as the server', () => {
 		expect(verdictOf(100_000, 90_000, 10)).toBe('bearable');
 		expect(verdictOf(100_000, 90_001, 10)).toBe('tight');

@@ -33,7 +33,7 @@
 	import { change, counted, groupLines, insights, sum, verdictCounts, yearsInsight, type Fmt, type InsightTone } from '$lib/overview';
 	import { privacy } from '$lib/privacy.svelte';
 	import { currentMe, theme } from '$lib/stores.svelte';
-	import type { Overview, Verdict } from '$lib/types';
+	import type { Group, Overview, Verdict } from '$lib/types';
 
 	const me = $derived(currentMe());
 	const thisYear = Number(thisMonth().slice(0, 4));
@@ -67,7 +67,9 @@
 	const pct = (x: number) => (privacy.hidden ? '••%' : new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(x));
 	const delta = (x: number) =>
 		privacy.hidden ? '••%' : new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0, signDisplay: 'exceptZero' }).format(x);
-	const groupById = $derived(Object.fromEntries(data.groups.map((g) => [g.id, g])));
+	// Day-to-day spending is drawn as one more group (the server sums it under "spending").
+	const groups = $derived<Group[]>([...data.groups, { id: 'spending', name: t('nav.spend'), icon: 'wallet', color: '#0f766e', position: 999 }]);
+	const groupById = $derived(Object.fromEntries(groups.map((g) => [g.id, g])));
 	const fmt: Fmt = {
 		money,
 		pct,
@@ -84,13 +86,13 @@
 	const p = $derived(sum(before));
 	const cmp = $derived(change(s.avgOut, p.avgOut));
 	const vc = $derived(verdictCounts(now));
-	const lines = $derived(groupLines(s, p, data.groups));
+	const lines = $derived(groupLines(s, p, groups));
 	const maxLine = $derived(Math.max(1, ...lines.map((l) => l.total)));
 	const missed = $derived(ov ? ov.rows.reduce((a, r) => a + r.not_paid_count, 0) : 0);
 	const skippedCount = $derived(ov ? ov.rows.reduce((a, r) => a + r.adjusted_count, 0) : 0);
 	const period = $derived(ov && ov.upto < 12 ? t('ov.soFar', { year }) : String(year));
 	const range = $derived(ov && ov.upto > 0 ? `${monthName(`${year}-01`)}–${monthName(`${year}-${String(ov.upto).padStart(2, '0')}`)}` : '');
-	const list = $derived(ov ? insights(ov, data.groups, fmt, period) : []);
+	const list = $derived(ov ? insights(ov, groups, fmt, period) : []);
 	const story = $derived(ov ? yearsInsight(ov.years, fmt) : null);
 	const firstYear = $derived(ov?.first_month ? Number(ov.first_month.slice(0, 4)) : thisYear);
 	const anyYears = $derived(ov ? ov.years.some((y) => y.months > 0) : false);
@@ -239,7 +241,7 @@
 				<section class="card p-4 sm:p-5">
 					<h2 class="font-semibold">{t('ov.byMonth')}</h2>
 					<p class="text-xs text-muted mb-3">{t('ov.byMonthHint')}</p>
-					<MonthChart months={ov.months} groups={data.groups} {dark} hidden={privacy.hidden} bind:selected {money} {moneyShort} label={(m) => monthName(m, 'short').slice(0, 3)} />
+					<MonthChart months={ov.months} groups={groups} {dark} hidden={privacy.hidden} bind:selected {money} {moneyShort} label={(m) => monthName(m, 'short').slice(0, 3)} />
 
 					{#if sel}
 						<div class="mt-4 rounded-xl bg-surface-2/60 p-3.5">
@@ -252,7 +254,7 @@
 							</div>
 							{#if sel.has_data}
 								<ul class="mt-2 space-y-1.5 text-sm">
-									{#each data.groups.filter((g) => sel.by_group[g.id]) as g (g.id)}
+									{#each groups.filter((g) => sel.by_group[g.id]) as g (g.id)}
 										<li class="flex items-center gap-2">
 											<i class="size-2.5 rounded-[3px] shrink-0" style="background:{chartColor(g.color, dark)}"></i>
 											<span class="flex-1 truncate">{g.name}</span>

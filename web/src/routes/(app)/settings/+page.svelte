@@ -267,7 +267,10 @@
 			<MonthField id="ex-from" label={t('export.from')} bind:value={from} />
 			<MonthField id="ex-to" label={t('export.to')} bind:value={to} />
 		</div>
-		<a class="btn-outline mt-4" href={from && to ? api.exportUrl(from, to) : undefined} download><Download size={16} />{t('export.button')}</a>
+		<div class="flex flex-wrap gap-2 mt-4">
+			<a class="btn-outline" href={from && to ? api.exportUrl(from, to) : undefined} download><Download size={16} />{t('export.button')}</a>
+			<a class="btn-outline" href={from && to ? api.exportSpendsUrl(from, to) : undefined} download><Download size={16} />{t('export.spendsButton')}</a>
+		</div>
 	</section>
 
 	<BackupsCard />

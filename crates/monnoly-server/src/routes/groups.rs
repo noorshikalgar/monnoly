@@ -31,6 +31,12 @@ pub const ICONS: &[&str] = &[
     "gift",
     "wallet",
     "receipt",
+    "utensils",
+    "shopping-bag",
+    "film",
+    "bus",
+    "coffee",
+    "shirt",
 ];
 
 #[derive(Debug, Serialize, FromRow)]
@@ -55,14 +61,14 @@ pub async fn list(
     ))
 }
 
-fn clean_icon(icon: &str) -> AppResult<&str> {
+pub(crate) fn clean_icon(icon: &str) -> AppResult<&str> {
     ICONS
         .contains(&icon)
         .then_some(icon)
         .ok_or_else(|| AppError::bad("unknown icon"))
 }
 
-fn clean_color(color: &str) -> AppResult<&str> {
+pub(crate) fn clean_color(color: &str) -> AppResult<&str> {
     let ok = color.len() == 7
         && color.starts_with('#')
         && color[1..].chars().all(|c| c.is_ascii_hexdigit());

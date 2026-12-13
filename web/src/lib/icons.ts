@@ -1,8 +1,14 @@
-// Icons a group can have. The server accepts exactly these keys
+// Icons a group or a spending category can have. The server accepts exactly these keys
 // (crates/monnoly-server/src/routes/groups.rs).
 
 import {
+	Bus,
 	Car,
+	Coffee,
+	Film,
+	Shirt,
+	ShoppingBag,
+	Utensils,
 	CreditCard,
 	Gift,
 	GraduationCap,
@@ -41,7 +47,13 @@ export const ICONS: Record<string, Component<{ size?: number }>> = {
 	plane: Plane,
 	gift: Gift,
 	wallet: Wallet,
-	receipt: Receipt
+	receipt: Receipt,
+	utensils: Utensils,
+	'shopping-bag': ShoppingBag,
+	film: Film,
+	bus: Bus,
+	coffee: Coffee,
+	shirt: Shirt
 };
 
 export const COLORS = ['#6d28d9', '#c2410c', '#15803d', '#b45309', '#0f766e', '#be185d', '#4338ca', '#0369a1', '#4d7c0f', '#64748b'];

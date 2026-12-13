@@ -1,4 +1,4 @@
-import type { BackupFile, BackupInfo, Group, Item, Me, MonthTotals, MonthView, Overview, Reflection, Regular, RegularInput, Settings, Status } from './types';
+import type { BackupFile, BackupInfo, Group, Income, IncomeInput, Item, Spend, SpendCategory, SpendInput, Me, MonthTotals, MonthView, Overview, Reflection, Regular, RegularInput, Settings, Status } from './types';
 
 export class ApiError extends Error {
 	constructor(
@@ -38,6 +38,8 @@ const patch = <T>(p: string, b: unknown) => request<T>('PATCH', p, b);
 const put = <T>(p: string, b?: unknown) => request<T>('PUT', p, b ?? {});
 const del = <T>(p: string) => request<T>('DELETE', p);
 
+export type CategoryInput = { name: string; icon: string; color: string; hidden: boolean };
+
 export interface ItemPatch {
 	name?: string;
 	note?: string;
@@ -69,6 +71,21 @@ export const api = {
 	updateRegular: (id: string, b: RegularInput) => put<Regular>(`/regulars/${id}`, b),
 	deleteRegular: (id: string) => del(`/regulars/${id}`),
 
+	incomes: () => get<Income[]>('/incomes'),
+	createIncome: (b: IncomeInput) => post<Income>('/incomes', b),
+	updateIncome: (id: string, b: IncomeInput) => put<Income>(`/incomes/${id}`, b),
+	deleteIncome: (id: string) => del(`/incomes/${id}`),
+
+	spendCategories: () => get<SpendCategory[]>('/spend-categories'),
+	createSpendCategory: (b: CategoryInput) => post<SpendCategory>('/spend-categories', b),
+	updateSpendCategory: (id: string, b: CategoryInput) => put<SpendCategory>(`/spend-categories/${id}`, b),
+	deleteSpendCategory: (id: string) => del(`/spend-categories/${id}`),
+
+	spends: (m: string) => get<Spend[]>(`/spends?month=${m}`),
+	createSpend: (b: SpendInput) => post<Spend>('/spends', b),
+	updateSpend: (id: string, b: SpendInput) => put<Spend>(`/spends/${id}`, b),
+	deleteSpend: (id: string) => del(`/spends/${id}`),
+
 	month: (m: string) => get<MonthView>(`/months/${m}`),
 	setIncome: (m: string, amount: number | null) => put(`/months/${m}/income`, { amount }),
 	addItem: (m: string, b: { group_id: string; name: string; note: string | null; amount: number; due_day: number }) =>
@@ -80,6 +97,7 @@ export const api = {
 	overview: (year: number) => get<Overview>(`/overview?year=${year}`),
 	saveReflection: (year: number, r: Reflection) => put<Reflection>(`/reflections/${year}`, r),
 	exportUrl: (from: string, to: string) => `/api/export/items.csv?from=${from}&to=${to}`,
+	exportSpendsUrl: (from: string, to: string) => `/api/export/spends.csv?from=${from}&to=${to}`,
 
 	privacy: () => get<{ has_pin: boolean }>('/privacy'),
 	setPin: (pin: string, password: string) => put<{ has_pin: boolean }>('/privacy/pin', { pin, password }),

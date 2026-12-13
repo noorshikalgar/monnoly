@@ -60,7 +60,8 @@
 
 	const ahead = $derived(!!mv && mv.month > mv.today);
 	const past = $derived(!!mv && mv.month < mv.today);
-	const totals = $derived(mv ? sum(mv.items, mv.income, mv.cushion_pct) : null);
+	const extra = $derived(mv ? mv.extra_income.reduce((a, i) => a + i.amount, 0) : 0);
+	const totals = $derived(mv ? sum(mv.items, mv.income + extra, mv.cushion_pct, mv.spent) : null);
 	const shown = $derived(mv ? applyFilter(mv.items, filter) : []);
 	const ordered = $derived(
 		sort === 'amount' ? [...shown].sort((a, b) => b.amount - a.amount) : [...shown].sort((a, b) => a.due_day - b.due_day || a.name.localeCompare(b.name))
@@ -152,7 +153,7 @@
 				</div>
 			{/if}
 
-			<VerdictCard {totals} income={mv.income} incomeOwn={mv.income_own} {ahead} onincome={editIncome} />
+			<VerdictCard {totals} income={mv.income + extra} {extra} incomeOwn={mv.income_own} {ahead} onincome={editIncome} />
 
 			<!-- Filters, then sort. Scrolls sideways on a narrow phone. -->
 			<div class="flex items-center gap-2">
@@ -227,6 +228,9 @@
 				</div>
 			</div>
 		{:else if empty && mv}
+			{#if totals && (mv.spent || extra)}
+				<div class="w-full"><VerdictCard {totals} income={mv.income + extra} {extra} incomeOwn={mv.income_own} {ahead} onincome={editIncome} /></div>
+			{/if}
 			{#if data.regulars.length === 0}
 				<Starter />
 			{:else}

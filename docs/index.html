@@ -309,6 +309,21 @@ footer a { color: var(--muted); }
 				<ul><li><b>To pay</b>: not done yet</li><li><b>Paid</b>: the money went out</li><li><b>Adjusted</b>: skipped on purpose, not counted</li><li><b>Not paid</b>: missed, carry it to next month</li></ul>
 			</div>
 			<div class="card">
+				<div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg></div>
+				<h3>Day-to-day spending</h3>
+				<ul><li>Groceries, fuel, a meal out: added in seconds</li><li>Your own categories, icons and colours</li><li>Split by category, listed by day</li><li>Counted in the month's left over</li></ul>
+			</div>
+			<div class="card">
+				<div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17"/><path d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9"/><path d="m2 16 6 6"/><circle cx="16" cy="9" r="2.9"/><circle cx="6" cy="5" r="3"/></svg></div>
+				<h3>Other income</h3>
+				<ul><li>Rent received, freelance, interest, a bonus</li><li>Once, or every 1, 2, 3, 6 or 12 months</li><li>Added on top of your income, month by month</li></ul>
+			</div>
+			<div class="card">
+				<div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg></div>
+				<h3>Safe to spend per day</h3>
+				<ul><li>What is left after everything planned</li><li>Spread over the days left in the month</li><li>Updates the moment you add a spend</li></ul>
+			</div>
+			<div class="card">
 				<div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3Z"/></svg></div>
 				<h3>Overview</h3>
 				<ul><li>Where the money went this year</li><li>Same months of last year, side by side</li><li>Five years of income and spending</li><li>Notes to read again next year</li></ul>
@@ -331,7 +346,7 @@ footer a { color: var(--muted); }
 			<div class="card">
 				<div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg></div>
 				<h3>Backups and export</h3>
-				<ul><li>Automatic database copies</li><li>Download any backup</li><li>Every row as a CSV file</li></ul>
+				<ul><li>Automatic database copies</li><li>Download any backup</li><li>Rows and spending as CSV files</li></ul>
 			</div>
 			<div class="card">
 				<div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg></div>
@@ -485,7 +500,7 @@ footer a { color: var(--muted); }
 			<table>
 				<thead><tr><th></th><th>Monnoly</th><th>Spreadsheet / Notion</th><th>Budget apps</th></tr></thead>
 				<tbody>
-					<tr><th>Made for</th><td class="us">Planned monthly payments against income</td><td>Anything you build yourself</td><td>Tracking every expense</td></tr>
+					<tr><th>Made for</th><td class="us">Planned monthly payments and daily spending against income</td><td>Anything you build yourself</td><td>Tracking every expense</td></tr>
 					<tr><th>Each new month</th><td class="us">Fills itself from your regulars</td><td>Copy and fix by hand</td><td>Built from bank data</td></tr>
 					<tr><th>Bills that change</th><td class="us">Estimated, marked <i>est.</i></td><td>Guess and remember</td><td>Seen after they are paid</td></tr>
 					<tr><th>Will this month work?</th><td class="us">Always on top</td><td>A formula you maintain</td><td>Somewhere in the charts</td></tr>
@@ -563,7 +578,7 @@ footer a { color: var(--muted); }
 			</details>
 			<details>
 				<summary>Is it ready?</summary>
-				<p>Monnoly is young (version 0.1). It is tested end to end, including a backup and restore drill. Set up backups and expect changes before 1.0.</p>
+				<p>Monnoly is young (version 0.2). It is tested end to end, including a backup and restore drill. Set up backups and expect changes before 1.0.</p>
 			</details>
 		</div>
 	</div>
