@@ -8,6 +8,7 @@ use crate::state::AppState;
 
 pub mod account;
 mod backups;
+mod daily;
 mod export;
 mod groups;
 pub mod months;
@@ -50,9 +51,31 @@ pub fn api() -> Router<AppState> {
         )
         .route("/items/{id}/carry", post(months::carry_item))
         .route("/outlook", get(months::outlook))
+        .route(
+            "/incomes",
+            get(daily::list_incomes).post(daily::create_income),
+        )
+        .route(
+            "/incomes/{id}",
+            put(daily::update_income).delete(daily::remove_income),
+        )
+        .route(
+            "/spend-categories",
+            get(daily::list_categories).post(daily::create_category),
+        )
+        .route(
+            "/spend-categories/{id}",
+            put(daily::update_category).delete(daily::remove_category),
+        )
+        .route("/spends", get(daily::list_spends).post(daily::create_spend))
+        .route(
+            "/spends/{id}",
+            put(daily::update_spend).delete(daily::remove_spend),
+        )
         .route("/overview", get(overview::overview))
         .route("/reflections/{year}", put(overview::save_reflection))
         .route("/export/items.csv", get(export::items_csv))
+        .route("/export/spends.csv", get(export::spends_csv))
         .route("/backups", get(backups::backups).post(backups::backup_now))
         .route("/backups/{name}", get(backups::backup_download))
         .layer(CompressionLayer::new())

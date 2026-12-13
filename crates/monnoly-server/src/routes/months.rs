@@ -158,6 +158,17 @@ pub async fn income_of(state: &AppState, month: Month, usual: i64) -> AppResult<
     Ok((then.unwrap_or(usual), false))
 }
 
+/// The main income plus any other income that comes in `month`.
+pub async fn income_total(state: &AppState, month: Month, usual: i64) -> AppResult<i64> {
+    let (main, _) = income_of(state, month, usual).await?;
+    let extra: i64 = crate::routes::daily::extra_income(state, month)
+        .await?
+        .iter()
+        .map(|i| i.amount)
+        .sum();
+    Ok(main + extra)
+}
+
 #[derive(Serialize)]
 pub struct MonthView {
     month: Month,
@@ -168,6 +179,10 @@ pub struct MonthView {
     income_own: bool,
     cushion_pct: u32,
     items: Vec<Item>,
+    /// Other income that comes this month, on top of `income`.
+    extra_income: Vec<crate::routes::daily::Income>,
+    /// Day-to-day spending this month.
+    spent: i64,
 }
 
 pub async fn get_month(
@@ -186,6 +201,8 @@ pub async fn get_month(
         income_own,
         cushion_pct: settings.cushion_pct,
         items: items_of(&state, month).await?,
+        extra_income: crate::routes::daily::extra_income(&state, month).await?,
+        spent: crate::routes::daily::spent_in(&state, month).await?,
     }))
 }
 
@@ -258,7 +275,8 @@ pub async fn outlook(
     for i in 0..n {
         let month = from.plus_months(i as i32);
         materialize(&state, month).await?;
-        let (income, _) = income_of(&state, month, settings.income).await?;
+        let income = income_total(&state, month, settings.income).await?;
+        let spent = crate::routes::daily::spent_in(&state, month).await?;
         let (total, paid, estimated): (i64, i64, i64) = sqlx::query_as(
             "SELECT coalesce(sum(CASE WHEN status <> 'adjusted' THEN amount END), 0),
                     coalesce(sum(CASE WHEN status = 'paid' THEN amount END), 0),
@@ -268,6 +286,7 @@ pub async fn outlook(
         .bind(month.to_string())
         .fetch_one(&state.db)
         .await?;
+        let (total, paid) = (total + spent, paid + spent);
         out.push(MonthTotals {
             month,
             income,

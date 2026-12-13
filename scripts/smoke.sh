@@ -204,6 +204,50 @@ NAME=$(api "$ME" POST /api/backups '{}' | jget "['name']")
 expect 404 "no path tricks in backup names" "$ME" GET "/api/backups/..%2Fmonnoly.db"
 ok "a backup can be made, listed and downloaded"
 
+# --- other income and day-to-day spending --------------------------------------
+INC=$(api "$ME" POST /api/incomes '{"name":"Flat rent","amount":1500000,"every_months":1,"start_month":"2031-01","end_month":"2031-02"}' | jget "['id']")
+api "$ME" POST /api/incomes '{"name":"Bonus","amount":500000,"every_months":0,"start_month":"2031-02"}' > /dev/null
+[ "$(api "$ME" GET /api/months/2031-02 | py "sum(i['amount'] for i in d['extra_income'])")" = "2000000" ] || fail "rent and bonus in February"
+[ "$(api "$ME" GET /api/months/2031-03 | py "len(d['extra_income'])")" = "0" ] || fail "rent ended in February"
+I2=$(api "$ME" GET "/api/outlook?from=2031-02&n=1" | py "d[0]['income']")
+I3=$(api "$ME" GET "/api/outlook?from=2031-03&n=1" | py "d[0]['income']")
+[ $((I2 - I3)) = 2000000 ] || fail "the outlook adds other income ($I2 vs $I3)"
+ok "other income comes in its months only, and the outlook counts it"
+expect 400 "income every 5 months is refused" "$ME" POST /api/incomes '{"name":"X","amount":100,"every_months":5,"start_month":"2031-01"}'
+expect 400 "income of 0 is refused" "$ME" POST /api/incomes '{"name":"X","amount":0,"every_months":1,"start_month":"2031-01"}'
+expect 404 "an unknown income" "$ME" PUT /api/incomes/nope '{"name":"X","amount":100,"every_months":1,"start_month":"2031-01"}'
+api "$ME" PUT "/api/incomes/$INC" '{"name":"Flat rent","amount":1600000,"every_months":1,"start_month":"2031-01","end_month":"2031-02"}' > /dev/null
+[ "$(api "$ME" GET /api/incomes | py "[i['amount'] for i in d if i['name']=='Flat rent'][0]")" = "1600000" ] || fail "income edit"
+expect 200 "an income can be deleted" "$ME" DELETE "/api/incomes/$INC"
+
+[ "$(api "$ME" GET /api/spend-categories | py "len(d)")" = "7" ] || fail "seven starter categories"
+CAT=$(api "$ME" POST /api/spend-categories '{"name":"Kids","icon":"users","color":"#be185d"}' | jget "['id']")
+expect 400 "a category with an unknown icon is refused" "$ME" POST /api/spend-categories '{"name":"X","icon":"skull","color":"#be185d"}'
+expect 400 "a category with a bad colour is refused" "$ME" POST /api/spend-categories '{"name":"X","icon":"users","color":"red"}'
+ok "own categories can be added"
+O3=$(api "$ME" GET "/api/outlook?from=2031-03&n=1" | py "d[0]['out']")
+S1=$(api "$ME" POST /api/spends "{\"date\":\"2031-03-04\",\"category_id\":\"$CAT\",\"amount\":45050,\"note\":\"=school trip\"}" | jget "['id']")
+api "$ME" POST /api/spends '{"date":"2031-03-31","category_id":"food","amount":10000}' > /dev/null
+api "$ME" POST /api/spends '{"date":"2031-04-01","category_id":"food","amount":777}' > /dev/null
+[ "$(api "$ME" GET /api/months/2031-03 | py "d['spent']")" = "55050" ] || fail "spent in March"
+[ "$(api "$ME" GET "/api/spends?month=2031-03" | py "len(d)")" = "2" ] || fail "March list"
+[ "$(api "$ME" GET "/api/outlook?from=2031-03&n=1" | py "d[0]['out']")" = "$((O3 + 55050))" ] || fail "the outlook counts spending as going out"
+ok "spending adds up by month and counts as going out"
+expect 400 "30 February is refused" "$ME" POST /api/spends '{"date":"2031-02-30","category_id":"food","amount":100}'
+expect 400 "an unknown category is refused" "$ME" POST /api/spends '{"date":"2031-03-01","category_id":"nope","amount":100}'
+expect 400 "spending of 0 is refused" "$ME" POST /api/spends '{"date":"2031-03-01","category_id":"food","amount":0}'
+expect 409 "a used category cannot be deleted" "$ME" DELETE "/api/spend-categories/$CAT"
+[ "$(api "$ME" PUT "/api/spend-categories/$CAT" '{"name":"Kids","icon":"users","color":"#be185d","hidden":true}' | jget "['hidden']")" = "True" ] || fail "hide"
+ok "a used category can be hidden"
+CSV=$(api "$ME" GET "/api/export/spends.csv?from=2031-03&to=2031-03")
+echo "$CSV" | grep -q "'=school trip" && echo "$CSV" | grep -q "Kids" && ! echo "$CSV" | grep -q "2031-04-01" || fail "spending CSV"
+ok "spending CSV has the month, safe from formulas"
+api "$ME" PUT "/api/spends/$S1" "{\"date\":\"2031-03-05\",\"category_id\":\"food\",\"amount\":100,\"note\":null}" > /dev/null
+[ "$(api "$ME" GET /api/months/2031-03 | py "d['spent']")" = "10100" ] || fail "spend edit"
+expect 200 "spending can be deleted" "$ME" DELETE "/api/spends/$S1"
+CAT2=$(api "$ME" POST /api/spend-categories '{"name":"Unused","icon":"film","color":"#0369a1"}' | jget "['id']")
+expect 200 "an unused category can be deleted" "$ME" DELETE "/api/spend-categories/$CAT2"
+
 # --- password and sign out ------------------------------------------------------
 # Wrong passwords above (sign-in, PIN) already count towards the lock-out, so
 # this part makes no more mistakes: change, change back, sign out, sign in.

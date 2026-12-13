@@ -81,7 +81,47 @@ export interface MonthView {
 	income_own: boolean;
 	cushion_pct: number;
 	items: Item[];
+	/** Other income that comes this month, on top of `income`. */
+	extra_income: Income[];
+	/** Day-to-day spending this month. */
+	spent: Paise;
 }
+
+/** Other money coming in: rent received, freelance, interest, a bonus. */
+export interface Income {
+	id: string;
+	name: string;
+	note: string | null;
+	amount: Paise;
+	/** 0 = once, in start_month; else every 1, 2, 3, 6 or 12 months. */
+	every_months: number;
+	start_month: string;
+	end_month: string | null;
+}
+
+export type IncomeInput = Omit<Income, 'id'>;
+
+/** A category for day-to-day spending. */
+export interface SpendCategory {
+	id: string;
+	name: string;
+	icon: string;
+	color: string;
+	position: number;
+	/** Hidden from the quick-add list, kept for history. */
+	hidden: boolean;
+}
+
+export interface Spend {
+	id: string;
+	/** YYYY-MM-DD */
+	date: string;
+	category_id: string;
+	amount: Paise;
+	note: string | null;
+}
+
+export type SpendInput = Omit<Spend, 'id'>;
 
 export interface MonthTotals {
 	month: string;

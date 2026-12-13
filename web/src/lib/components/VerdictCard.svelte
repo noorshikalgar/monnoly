@@ -11,10 +11,11 @@
 	let {
 		totals,
 		income,
+		extra = 0,
 		incomeOwn,
 		ahead,
 		onincome
-	}: { totals: Totals; income: number; incomeOwn: boolean; ahead: boolean; onincome: () => void } = $props();
+	}: { totals: Totals; income: number; extra?: number; incomeOwn: boolean; ahead: boolean; onincome: () => void } = $props();
 
 	const me = $derived(currentMe());
 	const money = (p: number) => formatMoney(p, me.currency);
@@ -54,17 +55,20 @@
 	</div>
 
 	<div class="mt-4 h-2.5 rounded-full bg-surface-2 overflow-hidden flex" aria-hidden="true">
-		<span class="h-full bg-success" style="width:{pct(totals.paid)}"></span>
+		<span class="h-full bg-success" style="width:{pct(totals.paid - totals.spent)}"></span>
+		<span class="h-full bg-accent" style="width:{pct(totals.spent)}"></span>
 		<span class="h-full bg-primary" style="width:{pct(totals.todo)}"></span>
 		<span class="h-full bg-danger" style="width:{pct(totals.notPaid)}"></span>
 		<span class="h-full bg-warning/40" style="width:{pct(totals.adjusted)}"></span>
 	</div>
 	<div class="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-xs text-muted tabular-nums">
-		<span><i class="dot bg-success"></i>{t('status.paid')} {money(totals.paid)}</span>
+		<span><i class="dot bg-success"></i>{t('status.paid')} {money(totals.paid - totals.spent)}</span>
+		{#if totals.spent}<a href="/spend" class="hover:text-text"><i class="dot bg-accent"></i>{t('month.spentDaily')} {money(totals.spent)}</a>{/if}
 		<span><i class="dot bg-primary"></i>{t('status.todo')} {money(totals.todo)}</span>
 		{#if totals.notPaid}<span><i class="dot bg-danger"></i>{t('status.not_paid')} {money(totals.notPaid)}</span>{/if}
 		{#if totals.adjusted}<span><i class="dot bg-warning"></i>{t('month.skipped')} {money(totals.adjusted)}</span>{/if}
 	</div>
+	{#if extra}<p class="text-xs text-muted mt-2"><a href="/regulars#income" class="hover:text-text">{t('month.incomeIncludes', { amount: money(extra) })}</a></p>{/if}
 	{#if incomeOwn}<p class="text-xs text-muted mt-2">{t('month.incomeOwn')}</p>{/if}
 </section>
 

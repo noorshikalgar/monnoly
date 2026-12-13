@@ -68,6 +68,21 @@ Monnoly is part of the nnoly family with
   service.
 - **Income per month** when a month is different (bonus, unpaid leave).
 
+### Other income
+- **Rent received, freelance, interest, a bonus:** added on top of your
+  income, once or every 1, 2, 3, 6 or 12 months, with start and end months.
+- Counted in each month's left over, the Ahead page and the Overview.
+
+### Day-to-day spending
+- **Add a spend in seconds** on the Spend page: amount, category, a note.
+- **Your own categories** with icons and colours (seven to start with). A
+  category you used can be hidden; its history stays.
+- **Split by category** and listed by day for any month.
+- **Safe to spend per day:** what is left this month after everything
+  planned, spread over the days left.
+- Spending counts as paid in the month, so the verdict and the Overview
+  include it.
+
 ### Regulars
 - Add a payment once and it appears **every month, or every 2, 3, 6 or 12
   months** (insurance).
@@ -114,14 +129,15 @@ Monnoly is part of the nnoly family with
 - **Phone first, installs as an app** (PWA): its own icon, full screen, and the
   last months you opened still show without a network.
 - **English, हिंदी, मराठी**; Light, Dark and Saffron themes.
-- **CSV export** of every row, with spreadsheet formulas made harmless.
+- **CSV export** of every row and of day-to-day spending, with spreadsheet
+  formulas made harmless.
 - **Automatic backups** (a copy of the database every 24 hours, 14 kept),
   downloadable from Settings.
 
 ### What Monnoly does not do, on purpose
-No bank or UPI connection, no tracking of every small expense, no shared
-accounts, no push notifications, no charts for their own sake. For a family's
-day-to-day money, use [Pennoly](https://github.com/noorshikalgar/pennoly).
+No bank or UPI connection, no SMS reading, no shared accounts, no push
+notifications, no charts for their own sake. For a family's shared day-to-day
+money, use [Pennoly](https://github.com/noorshikalgar/pennoly).
 
 ## On your phone
 
